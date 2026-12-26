@@ -1,0 +1,29 @@
+// The language's own 'url' library: takes web addresses apart and puts them together. It needs no import.
+
+/// The parts of a web address
+pub struct Url {
+    scheme: str
+    host: str
+    port: int? = none
+    path: str = "/"
+    /// What comes after '?', already decoded
+    query: Map<str, str> = [:]
+    /// What comes after '#'
+    fragment: str = ""
+    user: str = ""
+    password: str = ""
+
+    /// The address as text.
+    fn to_text(self) -> str => __url_text(self)
+}
+
+/// Takes an address apart: url.parse("https://example.com/a?q=1")?.host
+pub fn parse(text: str) -> Url! => __url_parse(text)
+/// The full address of a link found on a page: url.join("https://example.com/a/", "../b") is "https://example.com/b".
+pub fn join(base: str, link: str) -> str! => __url_join(base, link)
+/// Makes a text safe to put into an address: "a b&c" becomes "a%20b%26c".
+pub fn encode(text: str) -> str => __url_encode(text)
+/// The opposite of encode.
+pub fn decode(text: str) -> str! => __url_decode(text)
+/// Writes a query: url.query(["q": "a b", "page": "2"]) is "q=a+b&page=2".
+pub fn query(params: Map<str, str>) -> str => __url_query(params)

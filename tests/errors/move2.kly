@@ -1,0 +1,52 @@
+enum Msg { files(names: List<str>), quit }
+fn eat(take l: List<str>) => print(l.len())
+fn give(take m: Msg) -> Msg => m
+let m = Msg.files(["a"])
+match give(m) {
+    Msg.files(n) => {
+        eat(n)
+        eat(n)  // E0301
+    }
+    _ => {}
+}
+print(m)  // E0301
+let l = ["a"]
+let mm = ["x": l]
+print(l)  // E0301
+fn opt() -> List<str>? => ["a"]
+if let w = opt() {
+    let z = w
+    print(w)  // E0301
+}
+while let w = opt() {
+    match 1 { 1 => eat(w), _ => {} }
+    match 1 { 1 => eat(w), _ => {} }  // E0301
+}
+let k = ["b"]
+for i in 0..2 {
+    match i { 0 => eat(k), _ => print(1) }  // E0301
+}
+let s = ["c"]
+match 1 { 1 => eat(s), _ => eat(s) }
+enum Two { pair(a: List<str>, b: List<str>), one }
+let t = Two.pair(["a"], ["b"])
+match t {
+    Two.pair(a, b) => {
+        eat(a)
+        eat(b)
+        eat(a)  // E0301
+    }
+    _ => {}
+}
+print(t)  // E0301
+let u = Two.one
+for i in 0..2 {
+    match u { Two.pair(a, _) => eat(a), _ => {} }  // E0301 E0301
+}
+fn both(a: Two, take b: List<str>) => print(b)
+let v = Two.pair(["a"], [])
+match v { Two.pair(a, _) => both(v, a), _ => {} }  // E0301
+let mut w = Two.one
+match w { Two.pair(a, _) => eat(a), _ => {} }
+w = Two.one
+print(w)

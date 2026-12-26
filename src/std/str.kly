@@ -1,0 +1,52 @@
+// Methods of 'str' that are written in the language.
+
+/// The part from one position to another, 'to' not included. A negative position counts from the end.
+pub fn slice(text: str, from: int, to: int? = none) -> str => __text_slice(text, from, to)
+/// The position of the first match, or none.
+pub fn index_of(text: str, part: str) -> int? => __text_index(text, part)
+/// The position of the last match, or none.
+pub fn last_index_of(text: str, part: str) -> int? => __text_last_index(text, part)
+/// How many times the part appears.
+pub fn count_of(text: str, part: str) -> int => __text_count(text, part)
+/// Repeats the text.
+pub fn repeat(text: str, times: int) -> str => __text_repeat(text, times)
+/// Fills the start until the text has this many characters: "7".pad_left(3, "0") is "007".
+pub fn pad_left(text: str, width: int, with: str = " ") -> str => __text_pad(text, width, with, 0)
+/// Fills the end until the text has this many characters.
+pub fn pad_right(text: str, width: int, with: str = " ") -> str => __text_pad(text, width, with, 1)
+/// Fills both sides until the text has this many characters.
+pub fn center(text: str, width: int, with: str = " ") -> str => __text_pad(text, width, with, 2)
+/// Removes spaces, or the given characters, from both ends.
+pub fn strip(text: str, chars: str = "") -> str => __text_strip(text, chars, 2)
+/// Removes spaces, or the given characters, from the start.
+pub fn trim_start(text: str, chars: str = "") -> str => __text_strip(text, chars, 0)
+/// Removes spaces, or the given characters, from the end.
+pub fn trim_end(text: str, chars: str = "") -> str => __text_strip(text, chars, 1)
+/// Removes this start if the text has it.
+pub fn remove_prefix(text: str, start: str) -> str => if text.starts_with(start) { __text_slice(text, start.len(), none) } else { text }
+/// Removes this end if the text has it.
+pub fn remove_suffix(text: str, end: str) -> str => if text.ends_with(end) { __text_slice(text, 0, text.len() - end.len()) } else { text }
+/// Makes the first letter upper case and the rest lower case.
+pub fn capitalize(text: str) -> str => __text_capitalize(text)
+/// Makes the first letter of every word upper case.
+pub fn title(text: str) -> str => __text_title(text)
+/// Splits at spaces and line ends, however many there are.
+pub fn words(text: str) -> List<str> => __text_words(text)
+/// The parts before and after the first match, or none: "a=b=c".split_once("=") is ("a", "b=c").
+pub fn split_once(text: str, by: str) -> (str, str)? => __text_split_once(text, by)
+/// Replaces only the first match.
+pub fn replace_first(text: str, old: str, new: str) -> str => __text_replace_first(text, old, new)
+/// The characters in the opposite order.
+pub fn reversed(text: str) -> str => __text_reversed(text)
+/// Are all characters digits from 0 to 9?
+pub fn is_digits(text: str) -> bool => __text_is(text, 0)
+/// Are all characters letters?
+pub fn is_letters(text: str) -> bool => __text_is(text, 1)
+/// Are all characters spaces, tabs or line ends?
+pub fn is_blank(text: str) -> bool => __text_is(text, 2)
+/// Same text, if upper and lower case do not matter?
+pub fn equals_ignore_case(text: str, other: str) -> bool => text.to_lower() == other.to_lower()
+/// The number of the first character: "A".code() is 65.
+pub fn code(text: str) -> int => __text_code(text)
+/// The bytes of the text as UTF-8.
+pub fn to_bytes(text: str) -> List<byte> => __text_bytes(text)

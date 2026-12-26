@@ -1,0 +1,3 @@
+// nested too deeply
+fn f(n: int) -> int => f(n + 1) + 1
+print(f(0))

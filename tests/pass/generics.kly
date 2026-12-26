@@ -1,0 +1,87 @@
+trait Named {
+    fn name(self) -> str
+    fn greet(self) -> str => "Hello {self.name()}"
+}
+struct User: Named {
+    nick: str
+    fn name(self) -> str => self.nick
+}
+struct Dog: Named {
+    age: int
+    fn name(self) -> str => "dog"
+    fn greet(self) -> str => "woof {self.age}"
+}
+fn hello<T: Named>(x: T) -> str => x.greet()
+print(hello(User(nick: "Ada")))
+print(hello(Dog(age: 3)))
+
+fn largest<T: Ord>(xs: List<T>) -> T? {
+    if xs.is_empty() { return none }
+    let mut best = xs[0]
+    for x in xs { if x > best { best = x } }
+    return best
+}
+print(largest([3, 9, 2]))
+print(largest(["apple", "pear"]))
+print(largest([1.5, 0.5]) or 0.0)
+let empty: List<int> = []
+print(largest(empty))
+
+struct Box<T> {
+    v: T
+    fn get(self) -> T => self.v.clone()
+    fn set(mut self, take v: T) => self.v = v
+    fn swap_with<U>(self, take u: U) -> Box<U> => Box(v: u)
+}
+let mut b = Box(v: 5)
+b.set(7)
+print(b.get())
+print(b)
+let c = b.swap_with("seven")
+print(c.get().len())
+let l: Box<List<int>> = Box(v: [])
+print(l.get().len())
+
+enum Tree<T> {
+    leaf
+    node(left: List<Tree<T>>, value: T)
+    fn size(self) -> int => match self {
+        Tree.leaf => 0
+        Tree.node(l, _) => 1 + l.map(t => t.size()).sum()
+    }
+}
+let t = Tree.node([Tree.leaf, Tree.node([], 2)], 1)
+print(t.size())
+print(t)
+
+fn sum_all<T: Num>(xs: List<T>) -> T {
+    let mut s: T = 0
+    for x in xs { s += x }
+    return s * 2 / 2
+}
+print(sum_all([1, 2, 3]))
+print(sum_all([1.5, 2.5]))
+
+fn transform<T, U>(xs: List<T>, f: fn(T) -> U) -> List<U> {
+    let mut out: List<U> = []
+    for x in xs { out.push(f(x)) }
+    return out
+}
+print(transform([1, 2, 3], x => "<{x}>"))
+let mut total = 0
+let r = transform(["a", "bb"], s => {
+    total += s.len()
+    return s.len()
+})
+print("{r} {total}")
+
+fn count_by<K: Key, T>(xs: List<T>, key: fn(T) -> K) -> Map<K, int> {
+    let mut m: Map<K, int> = [:]
+    for x in xs {
+        let k = key(x)
+        m[k] = (m.get(k) or 0) + 1
+    }
+    return m
+}
+print(count_by(["a", "bb", "cc"], s => s.len()))
+print(count_by([1, 2, 3, 4], n => if n % 2 == 0 { "even" } else { "odd" }))

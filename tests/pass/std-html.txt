@@ -1,0 +1,13 @@
+Tea | Tea Price: 3 € moreb | 7 | ["class": "item", "data-id": "7"]
+Coffee | Coffee | none | ["class": "item"]
+Shop & co
+["https://x.com/shop/tea?x=1", "https://x.com/b"]
+[["A", "B"], ["1", "2"]]
+p item <b>3</b> Price: <b>3</b> € 0 true
+p Tea ["h2", "p", "a", "a"]
+1 One <1> ["u"]
+2 Two []
+<item id="1"><title>One &lt;1&gt;</title><media:thumb url="u"/></item>
+error: xml: expected 'b' tag, not 'a' at 1:7
+&lt;a href=&#39;x&#39;&gt;
+Hi there you

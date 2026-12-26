@@ -1,0 +1,25 @@
+[3: "k3", 13: "k13", 23: "k23", 33: "k33", 43: "k43", 53: "k53", 63: "k63", 73: "k73", 83: "k83", 93: "k93", 97: "k97", 98: "k98", 99: "k99"]
+13 [3, 13, 33, 43, 53, 63, 73, 83, 93, 97, 98, 99, 5]
+3=k3
+13=new
+33=k33
+43=k43
+53=k53
+63=k63
+73=k73
+83=k83
+93=k93
+97=k97
+98=k98
+99=k99
+5=last
+true
+[:] true 13
+true false 8 42 true
+[false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, true, true, false, true]
+[(true, 1), (false, 2)] true
+27781 13890 13890 [2, 3895, 8895]
+201 20101
+[[8, 16, 0, 1], [23, 28, 1, 2]]
+9223372036854775806 -9223372036854775805 -9223372036854775808 7 -8 -1317624576693539401 -3 -1
+2147483647 -2147483648 1431655765 -1431655765 -4 0

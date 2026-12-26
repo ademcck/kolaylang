@@ -1,0 +1,2 @@
+fn grow<T>(x: T, n: int) { if n > 0 { grow([x.clone()], n - 1) } }  // E0211
+grow(1, 3)

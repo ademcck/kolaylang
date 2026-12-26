@@ -1,0 +1,11 @@
+Point(x: 5, y: 7)
+<5,7>
+<200,7>
+true
+Point(x: 0, y: 7)
+100
+mine / same name, separate file
+Point(z: "local")
+<2,2>
+101
+right 3

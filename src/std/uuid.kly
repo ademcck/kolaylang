@@ -1,0 +1,8 @@
+// The language's own 'uuid' library: identifiers that are never the same twice. It needs no import.
+
+/// A random identifier such as "9b2c0f1e-6a4d-4c57-8f63-1d2e3f4a5b6c".
+pub fn v4() -> str => __uuid_new(4)
+/// An identifier that starts with the time, so that newer ones sort after older ones. A good choice for databases.
+pub fn v7() -> str => __uuid_new(7)
+/// Is this text an identifier in this form?
+pub fn is_valid(text: str) -> bool => __uuid_valid(text)

@@ -1,0 +1,60 @@
+let x: int = "hundred"  // E0202
+let a = 1 + 2.5
+let f = 2.5
+let i = 3
+print(f * i)  // E0202
+print("a" + "b")  // E0202
+print(missing)  // E0200
+let y: float = i  // E0202
+let e = []  // E0202
+let n = none  // E0202
+if i {  // E0202
+    print(1)
+}
+fn two(a: int, b: int) -> int => a + b
+print(two(1))  // E0203
+print(two(1, 2, 3))  // E0203
+print(two(1, "a"))  // E0202
+print(two(1, c: 3))  // E0203
+fn bad() -> int {  // E0204
+    if true {
+        return 1
+    }
+}
+fn noret(x: int) => x * 2  // E0204
+fn wrong() -> int {
+    return "a"  // E0202
+}
+fn sees() -> int => i  // E0200
+fs.read("a")  // E0205
+let t = fs.read("a")
+print(t.lines())  // E0202
+let o: int? = 5
+print(o + 1)  // E0202
+fn cant() -> int => o_in(1)?  // E0207
+fn o_in(x: int) -> int! => x
+print(i?)  // E0207
+struct P { x: int }
+let p = P(x: 1, y: 2)  // E0200
+let q = P()  // E0203
+let r = P(1)  // E0203
+let s = P(x: 1)
+print(s.z)  // E0200
+print(s.foo())  // E0200
+struct Loop { me: Loop }  // E0202
+let i = 4  // E0206
+print([1, "a"])  // E0202
+print(1, 2)  // E0203
+for z in 5 {  // E0202
+    print(z)
+}
+return  // E0100
+let k = [1, 2].map(v => {
+    if v > 1 {
+        return 1
+    }
+    return "a"  // E0202
+})
+print([1, 2].cuont())  // E0200
+print(two + 1) // E0202
+break  // E0100

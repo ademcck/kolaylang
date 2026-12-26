@@ -1,0 +1,6 @@
+// Wrong on purpose: scores now belongs to the archive function and cannot be read again.
+fn archive(take items: List<int>) => print("{items.len()} records archived")
+
+let scores = [10, 20, 30]
+archive(scores)
+print(scores.sum())

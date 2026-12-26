@@ -1,0 +1,2 @@
+pub fn two() -> int => 2
+test "the tests of this file do not run with addition.kly" { assert(false) }

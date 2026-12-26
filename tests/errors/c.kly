@@ -1,0 +1,23 @@
+extern "C" link "m" {
+    fn cos(x: float) -> float
+    fn frexp(x: float, mut e: i32) -> float
+    fn bad(x: List<int>) -> int // E0202
+    fn worse(mut s: str) // E0202
+    fn cos(x: int) // E0206
+}
+fn cos2(x: float) -> float => cos(x) // E0213
+let f = cos // E0200
+let mut e = 0
+let mut g = 0.0
+unsafe {
+    print(cos("a")) // E0202
+    print(cos()) // E0203
+    print(frexp(8.0, e)) // E0203
+    print(frexp(8.0, mut g)) // E0202
+    print(cos(mut g)) // E0203
+}
+print(cos(1.0)) // E0213
+let x: i32 = 5 // E0202
+let h = () => unsafe { cos(1.0) }
+print(unsafe { cos(1.0) } + cos(2.0)) // E0213
+let p: Ptr = 5 // E0202

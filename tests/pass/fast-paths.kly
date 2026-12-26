@@ -1,0 +1,63 @@
+// Things with special fast paths: the result must be the same as on the slow path.
+// A removed entry leaves a gap, the order stays the same.
+let mut m: Map<int, str> = [:]
+for i in 0..100 { m[i] = "k{i}" }
+for i in 0..97 { if i % 10 != 3 { m.remove(i) } }
+print(m)
+m[13] = "new"
+m[5] = "last"
+m.remove(23)
+print("{m.len()} {m.keys()}")
+for (k, v) in m { print("{k}={v}") }
+let copy = m.clone()
+print(copy == m)
+m.clear()
+print("{m} {m.is_empty()} {copy.len()}")
+
+// A bool list takes one byte per element.
+let mut b = [true, false, true]
+for i in 0..40 { b.push(i % 7 == 0) }
+b[1] = true
+b.insert(0, false)
+b.swap(0, 1)
+print("{b.remove(2)} {b.pop() or true} {b.count(x => x)} {b.len()} {b.contains(false)}")
+b.reverse()
+print(b)
+let pairs = [(true, 1), (false, 2)]
+print("{pairs} {b == b.clone()}")
+
+// Appending does not copy a long text, and does not change the old copy either.
+let mut s = ""
+let mut kept: List<str> = []
+for i in 0..3000 {
+    s = "{s}{i},"
+    if i % 1000 == 0 { kept.push(s) }
+}
+let old = s
+let part = s.trim()
+s = "{s}{s}!"
+print("{s.byte_len()} {old.byte_len()} {part.byte_len()} {kept.map(k => k.byte_len())}")
+
+// The list is read while it grows and moves inside the loop.
+let mut xs = [1]
+let mut i = 0
+while i < 200 {
+    xs.push(xs[i] + xs.len())
+    i += 1
+}
+print("{xs.len()} {xs[200]}")
+let mut rows = [[1, 2], [3, 4]]
+for r in 0..2 {
+    for c in 0..2 {
+        rows[r][c] = rows[r][c] * 9 + rows[1 - r][c] / -2
+        rows[r].push(r + c)
+    }
+}
+print(rows)
+
+// Extreme values of multiplying and dividing by a constant
+let big = 9223372036854775807
+let low = -big - 1
+print("{big / 3 * 3} {low / 5 * 5} {low / 2 * 2} {big % 10} {low % 10} {low / 7} {-7 / 2} {-7 % 2}")
+let d = 4294967296
+print("{big / d} {low / d} {d / 3} {-d / 3} {-d % 7} {7 / d}")

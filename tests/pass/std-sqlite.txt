@@ -1,0 +1,17 @@
+1
+1
+User(id: 1, name: "Ada", age: 36, active: true, tags: ["a", "b"], photo: none)
+User(id: 2, name: "Bob'); drop table users; --", age: 21, active: false, tags: [], photo: [1, 2, 255])
+Ada
+none
+error: sqlite: no row was found
+2 28.5 ["Ada", "Bob'); drop table users; --"] [("Ada", 36), ("Bob'); drop table users; --", 21)]
+Ada ["id": 1, "name": "Ada", "photo": null]
+Bob'); drop table users; -- ["id": 2, "name": "Bob'); drop table users; --", "photo": [1,2,255]]
+error: sqlite: near "bad": syntax error in: bad sql
+error: sqlite: NOT NULL constraint failed: users.name
+["t", "users"]
+2
+2 [3]
+error: sqlite: write values as {value} in the query, not as '?'
+error: sqlite: [0]: expected int, found a string

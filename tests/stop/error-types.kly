@@ -1,0 +1,4 @@
+// error: Empty.missing(code: 3)
+enum Empty { missing(code: int) }
+fn f() -> int!Empty { fail Empty.missing(3) }
+print(f()?)

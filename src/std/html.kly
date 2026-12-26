@@ -1,0 +1,58 @@
+// The language's own 'html' library: finds things in web pages. It needs no import.
+// Pages are read the way browsers do it, so broken ones are fine too. Elements are found with CSS selectors such as "div.price > a[href]".
+
+/// An element of a page
+pub struct Element {
+    page: Native
+    id: int
+
+    /// All elements inside this one that fit the selector: page.select("ul.menu a")
+    fn select(self, css: str) -> List<Element> {
+        let ids = __html_select(self.page, self.id, css)
+        return ids.map(id => Element(page: self.page.clone(), id: id))
+    }
+    /// The first element inside this one that fits the selector, or none.
+    fn first(self, css: str) -> Element? => near(self, __html_first(self.page, self.id, css))
+    /// Does the element itself fit the selector?
+    fn fits(self, css: str) -> bool => __html_fits(self.page, self.id, css)
+    /// The nearest element around this one that fits the selector.
+    fn closest(self, css: str) -> Element? => near(self, __html_closest(self.page, self.id, css))
+    /// The text a reader sees, without tags and extra spaces.
+    fn text(self) -> str => __html_text(self.page, self.id, true)
+    /// All text exactly as it is written.
+    fn raw_text(self) -> str => __html_text(self.page, self.id, false)
+    /// The value of an attribute: link.attr("href")
+    fn attr(self, name: str) -> str? => __html_attr(self.page, self.id, name)
+    /// All attributes with their values.
+    fn attrs(self) -> Map<str, str> => __html_attrs(self.page, self.id)
+    /// The name of the element, such as "div".
+    fn name(self) -> str => __html_name(self.page, self.id)
+    /// The element as text, with its tags. With 'inside' only what is between them.
+    fn html(self, inside: bool = false) -> str => __html_markup(self.page, self.id, inside)
+    /// The element around this one.
+    fn parent(self) -> Element? => near(self, __html_near(self.page, self.id, 0))
+    /// The next element beside this one.
+    fn next(self) -> Element? => near(self, __html_near(self.page, self.id, 1))
+    /// The element before this one.
+    fn previous(self) -> Element? => near(self, __html_near(self.page, self.id, 2))
+    /// The elements directly inside this one.
+    fn children(self) -> List<Element> {
+        let ids = __html_children(self.page, self.id)
+        return ids.map(id => Element(page: self.page.clone(), id: id))
+    }
+    /// The addresses of all links inside, each once. With 'base', the page's own address, they are complete.
+    fn links(self, base: str = "") -> List<str> => __html_links(self.page, self.id, base)
+    /// The cells of a table as rows of texts.
+    fn table(self) -> List<List<str>> => __html_table(self.page, self.id)
+}
+fn near(e: Element, found: int?) -> Element? {
+    let id = found or return none
+    return Element(page: e.page.clone(), id: id)
+}
+
+/// Reads a page: let page = html.parse(http.get(address)?.body)
+pub fn parse(text: str) -> Element => Element(page: __html_parse(text), id: 0)
+/// Makes a text safe to put into a page, so that it is shown and not run.
+pub fn escape(text: str) -> str => __html_escape(text)
+/// The text of a piece of html without the tags.
+pub fn to_text(text: str) -> str => parse(text).text()

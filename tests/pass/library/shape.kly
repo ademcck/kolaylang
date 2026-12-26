@@ -1,0 +1,12 @@
+// Files that import each other are not a problem.
+import library.tools
+pub enum Side { left, right(n: int) }
+pub struct Point {
+    x: int
+    y: int = START
+    fn show(self) -> str => tools.wrap("{self.x},{self.y}")
+}
+const START = 7
+pub const ORIGIN = Point(x: 0)
+pub fn make(x: int, extra: int = START) -> Point => Point(x: helper(x), y: extra)
+fn helper(x: int) -> int => x + 1

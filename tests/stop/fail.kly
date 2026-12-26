@@ -1,0 +1,2 @@
+// error: broken 3
+fail "broken {1 + 2}"

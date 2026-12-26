@@ -1,0 +1,21 @@
+// Methods of 'Map' that are written in the language.
+
+/// Adds all entries of another Map. For keys in both, the new value stays.
+pub fn merge<K: Key, V>(mut map: Map<K, V>, other: Map<K, V>) {
+    for k, v in other { map[k.clone()] = v.clone() }
+}
+/// The entries as a list of (key, value).
+pub fn to_list<K: Key, V>(map: Map<K, V>) -> List<(K, V)> {
+    let mut out: List<(K, V)> = []
+    for k, v in map { out.push((k.clone(), v.clone())) }
+    return out
+}
+/// A copy ordered by a value taken from each entry: ages.sorted_by((name, age) => age)
+pub fn sorted_by<K: Key, V, O: Ord>(map: Map<K, V>, f: fn(K, V) -> O, down: bool = false) -> Map<K, V> {
+    let mut order: List<O> = []
+    for k, v in map { order.push(f(k, v)) }
+    let items = map.to_list()
+    let mut out: Map<K, V> = [:]
+    for i in __order(order, down) { out[items[i].0.clone()] = items[i].1.clone() }
+    return out
+}

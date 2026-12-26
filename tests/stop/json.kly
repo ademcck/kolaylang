@@ -1,0 +1,2 @@
+// json: line 1
+let x: int = json.parse("[")?

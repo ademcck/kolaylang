@@ -1,0 +1,78 @@
+# Builds and tests every change. A tag such as v0.8.0 also makes a release with files ready to download.
+name: build
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest system that is offered, so that the program also runs on older ones
+          - { name: linux-x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { name: linux-arm64, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { name: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { name: macos-arm64, os: macos-latest, target: aarch64-apple-darwin }
+    env:
+      # On Windows, nothing else has to be installed to run the program.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      EXE: ${{ matrix.target }}/release/kolay${{ startsWith(matrix.os, 'windows') && '.exe' || '' }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add ${{ matrix.target }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ matrix.name }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - run: $(command -v python3 || echo python) tests/run.py target/$EXE
+      - name: Pack
+        run: |
+          name=kolay-${{ matrix.name }}
+          mkdir -p out "$name"
+          cp target/$EXE LICENSE-MIT LICENSE-APACHE THIRD-PARTY.txt "$name"
+          if [ "$RUNNER_OS" = Windows ]; then 7z a "out/$name.zip" "$name" > /dev/null; else tar czf "out/$name.tar.gz" "$name"; fi
+          cd editor/vscode
+          npm ci
+          case ${{ matrix.name }} in windows-x64) t=win32-x64 ;; macos-arm64) t=darwin-arm64 ;; *) t=${{ matrix.name }} ;; esac
+          sh package.sh ../../target/$EXE $t
+          mv ../kolay-$t.vsix "../../out/kolay-vscode-${{ matrix.name }}.vsix"
+      - uses: actions/upload-artifact@v7
+        with: { name: "${{ matrix.name }}", path: out }
+
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable --no-self-update && cargo fetch --locked && python3 licenses.py --check
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, licenses]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: out, merge-multiple: true }
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # The part of CHANGELOG.md about this version
+          awk -v v="## ${GITHUB_REF_NAME#v}" 'index($0, "## ") == 1 { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
+          (cd out && sha256sum * > checksums.txt)
+          # The release is already there if the tag was made on the website.
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Kolay ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release edit "$GITHUB_REF_NAME" --title "Kolay ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber

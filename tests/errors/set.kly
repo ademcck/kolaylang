@@ -1,0 +1,26 @@
+struct P { x: float }
+struct Q { m: Map<P, int> }  // E0202
+struct R { s: Set<int>, t: List<R> }
+let a: Set<float> = []  // E0202
+let b = [1.5: 2]  // E0202
+let c = Set([P(x: 1.0)])  // E0202
+let mut s = Set([1, 2])
+print(s[0])  // E0202
+s[0] = 1  // E0202
+s.push(3)  // E0200
+s.add("x")  // E0202
+for mut x in s { x = 2 }  // E0202
+Set([1]).add(2)  // E0201
+let e = Set(5)  // E0202
+let f: Map<int, void> = [:]  // E0202
+let g: Set = []  // E0202
+for x in s { s.add(x) }  // E0303
+fn kk<T>(x: List<T>) -> Set<T> => Set(x)  // E0202 E0202
+print(s.keys())  // E0200
+fn m<K: Key, V>(m: Map<K, V>) -> int => m.len()
+print(m(s))  // E0202
+let r: Set<R> = []  // E0202
+let q: Set<List<int>> = []  // E0202
+struct Node { t: Node? = none }
+let u: Map<Node, int> = [:]  // E0202
+struct Set { a: int }  // E0206

@@ -1,0 +1,8 @@
+// Calls the cos function from the C math library
+extern "C" link "m" {
+    fn cos(x: float) -> float
+}
+
+fn cosine(x: float) -> float => unsafe { cos(x) }
+
+print(cosine(0.0))

@@ -1,0 +1,39 @@
+// The language's own 'json' library: reads and writes json. It needs no import.
+// If the form of the data is known, write a struct and use json.parse. 'Value' is for data whose form is not known.
+
+/// Any json value. It is read and written like the other types: let v: json.Value = json.parse(text)?
+pub enum Value {
+    null
+    bool(value: bool)
+    int(value: int)
+    float(value: float)
+    text(value: str)
+    list(items: List<Value>)
+    map(items: Map<str, Value>)
+
+    /// The value at a path of names and positions: v.get("users.0.name"). It is null if something on the way is missing.
+    fn get(self, path: str) -> Value {
+        let (name, rest) = path.split_once(".") or (path, "")
+        return match self {
+            Value.map(items) => if items.contains(name) { follow(items[name], rest) } else { Value.null }
+            Value.list(items) => at(items, name.to_int() or -1, rest)
+            _ => Value.null
+        }
+    }
+    /// The text, or none if it is something else.
+    fn to_text(self) -> str? => match self { Value.text(t) => t, _ => none }
+    /// The whole number, or none if it is something else.
+    fn to_int(self) -> int? => match self { Value.int(n) => n, _ => none }
+    /// The number, or none if it is something else.
+    fn to_float(self) -> float? => match self { Value.float(x) => x, Value.int(n) => float(n), _ => none }
+    /// The true or false, or none if it is something else.
+    fn to_bool(self) -> bool? => match self { Value.bool(b) => b, _ => none }
+    /// The items, empty if it is not a list.
+    fn to_list(self) -> List<Value> => match self { Value.list(items) => items.clone(), _ => [] }
+    /// The names and values, empty if it is not a map.
+    fn to_map(self) -> Map<str, Value> => match self { Value.map(items) => items.clone(), _ => [:] }
+    /// Is it null, or was it missing?
+    fn is_null(self) -> bool => match self { Value.null => true, _ => false }
+}
+fn follow(v: Value, rest: str) -> Value => if rest == "" { v.clone() } else { v.get(rest) }
+fn at(items: List<Value>, i: int, rest: str) -> Value => if i >= 0 && i < items.len() { follow(items[i], rest) } else { Value.null }

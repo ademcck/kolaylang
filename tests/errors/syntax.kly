@@ -1,0 +1,25 @@
+let = 5  // E0100
+print(1)
+fn f( {  // E0100
+    print(2)
+}
+if a = 1 {  // E0100
+}
+let y = 1 < 2 < 3  // E0100
+match y {
+    1 + 2 => print(1)  // E0100
+}
+import nothere  // E0200
+let z = 5 6  // E0100
+fn ok1() {
+    let match = 3  // E0100
+    print(1)
+}
+trait A<T> { }  // E0100
+let (odd) = 1  // E0100
+enum B { }  // E0100
+let k = ["a": 1, 2]  // E0100
+struct C { pub x: int }  // E0100
+match y { x if true => 1 _ => 2 }  // E0100
+let w = 1 | 2  // E0100
+

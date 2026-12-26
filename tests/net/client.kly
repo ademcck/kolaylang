@@ -1,0 +1,82 @@
+// test.py starts server.kly first.
+let site = "http://127.0.0.1:18473"
+
+// Wait for the server to start
+let mut tries = 0
+while tries < 200 {
+    match http.get(site) {
+        ok(_) => break
+        err(_) => time.sleep(0.05)
+    }
+    tries += 1
+}
+
+print(http.get("{site}/hello?name=Jos%C3%A9+Luis")?.body)
+let page = http.post("{site}/notes", "first <b>")?
+print("{page.status} {page.body} {page.is_ok()} {page.header("Content-Type") or "?"}")
+print(http.get(site)?.body)
+print(http.get("{site}/head", ["X-Test": "hi"])?.header("X-Method") or "?")
+print(http.send("HEAD", "{site}/hello")?.body.is_empty())
+print(http.get("{site}/missing")?.status)
+
+// A request that ends with an error affects only itself.
+print(http.get("{site}/crash")?.status)
+print(http.get("{site}/evil?v=a%0D%0AX-B:c")?.status)
+
+let pages = (0..40).map(i => "{site}/hello?name={i}").parallel_map(url => http.get(url))
+print(pages.count(p => match p { ok(x) => x.status == 200, err(_) => false }))
+
+match http.get("broken") {
+    ok(_) => print("?")
+    err(e) => print(e)
+}
+
+print(http.post("{site}/form", form: ["a": "x y", "b": "ş&="])?.body)
+print(http.post("{site}/form", form: ["a": "1"], files: ["pic": http.File(name: "p.png", data: [1, 13, 10, 255])])?.body)
+print(http.post("{site}/json", json: json.stringify(["a": 1]))?.body)
+let picture = http.send("POST", "{site}/bytes", data: [0, 159, 146])?
+print("{picture.data} {picture.body.is_empty()} {picture.header("content-type")}")
+let user = http.session(headers: ["X-Key": "k1"], base: site)
+print(user.get("/login")?.body)
+print(user.get("/me", params: ["q": "1 2"])?.body)
+print(user.get("/me", headers: ["x-key": "k2"])?.body)
+print(user.get("/turn")?.url.replace(site, ""))
+print(user.cookies())
+print(http.get("{site}/login")?.body)
+print(http.get("{site}/me")?.body)
+print(http.send("GET", "{site}/turn", redirects: 0)?.status)
+print(http.get("{site}/latin")?.body)
+let answer = http.stream("{site}/lines", line => print("- {line}"))?
+print(answer.status)
+print(http.get("{site}/files/data.txt")?.body)
+print(http.get("{site}/files/up")?.status)
+print(http.get("{site}/users/7/notes")?.body)
+print(match http.get("{site}/missing")?.check() { ok(_) => "fine", err(e) => e.replace(site, "") })
+let dir = fs.temp_dir()?
+print(http.download("{site}/lines", "{dir}/l.txt")?)
+print(fs.read("{dir}/l.txt")?.lines())
+print(match http.download("{site}/missing", "{dir}/m.txt") { ok(_) => "fine", err(e) => e.replace(site, "") })
+print(fs.list(dir)?.len())
+fs.remove_all(dir)?
+print(http.basic_auth("ada", "x"))
+
+// Through a proxy: it opens the way first, then it carries the request
+fn relay(l: net.Listener) -> str! {
+    let c = l.accept()?
+    let first = c.read_line()? or ""
+    while let line = c.read_line()? {
+        if line == "" { break }
+    }
+    c.send("HTTP/1.1 200 ok\r\n\r\n")?
+    let ask = c.read_line()? or ""
+    while let line = c.read_line()? {
+        if line == "" { break }
+    }
+    c.send("HTTP/1.1 200 ok\r\nContent-Length: 2\r\n\r\nhi")?
+    return "{first} | {ask}"
+}
+let way = net.listen(0)?
+let far = http.session(proxy: "http://127.0.0.1:{way.port()}")
+let work = spawn relay(way)
+print(far.get("http://127.0.0.1:81/far")?.body)
+print(work.wait()?)

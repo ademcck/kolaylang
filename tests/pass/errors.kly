@@ -1,0 +1,75 @@
+fn parse(s: str) -> int! {
+    if s.is_empty() {
+        fail "empty"
+    }
+    return s.to_int()?
+}
+fn both(a: str, b: str) -> int! => parse(a)? + parse(b)?
+fn half(n: int) -> int? {
+    if n % 2 != 0 {
+        return none
+    }
+    return n / 2
+}
+fn quarter(n: int) -> int? => half(half(n)?)?
+fn need(n: int) -> int! => quarter(n) or fail "{n} cannot be divided by four"
+fn save(ok_name: str) -> void! {
+    if ok_name == "x" {
+        fail "not x"
+    }
+}
+fn list_or(n: int) -> List<int>! {
+    let mut l: List<int> = []
+    for i in 0..n {
+        if i == 3 {
+            fail "too long"
+        }
+        l.push(i)
+    }
+    return l
+}
+
+print(both("4", "5"))
+print(both("4", "x"))
+print(both("", "x"))
+print(quarter(12))
+print(quarter(6))
+print(need(8) or 0)
+print(need(6))
+print(save("a"))
+print(save("x"))
+if let q = quarter(20) {
+    print("got {q}")
+} else {
+    print("missing")
+}
+if let q = quarter(21) {
+    print("got {q}")
+} else {
+    print("missing")
+}
+let mut stack = [1, 2, 3]
+while let top = stack.pop() {
+    if top == 1 {
+        break
+    }
+    print(top)
+}
+for s in ["1", "z", "3"] {
+    let n = s.to_int() or continue
+    print(n)
+}
+print(list_or(2))
+print(list_or(9))
+let l = list_or(3) or []
+print(l.len())
+let maybe: str? = none
+print(maybe or "default")
+let some_text: str? = "full {l.len()}"
+print(some_text or "default")
+print(some_text)
+print(fs.read("missing.txt"))
+print(maybe == none)
+let r = list_or(1)
+let inner = r?
+print(inner)

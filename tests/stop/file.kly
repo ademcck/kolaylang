@@ -1,0 +1,2 @@
+// error: cannot read missing.txt: file not found
+print(fs.read("missing.txt")?)

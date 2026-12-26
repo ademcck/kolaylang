@@ -1,0 +1,30 @@
+working
+499999500000
+499999500000
+[45, 190, 435]
+["one!", "two!", "three!"]
+Task
+error: empty name
+a1-499999500000-b2-499999500000-c3
+1.5
+2
+8000
+5
+4985
+10
+y1
+["x"]
+["x", "z2"]
+total 11
+true
+["base1:1", "base1:4", "base1:9", "base1:16"]
+19600
+[2, 2, 2]
+8
+[]
+İSTANBUL ILIK
+ısparta izmir
+KIVI
+true
+true
+true

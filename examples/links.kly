@@ -1,0 +1,12 @@
+// Shows the title and the links of a web page: kolay run examples/links.kly https://example.com
+struct Args {
+    /// The address of the page
+    url: str
+}
+
+let args: Args = cli.parse()
+let page = html.parse(http.get(args.url)?.check()?.body)
+print(page.first("title")?.text())
+for link in page.links(args.url) {
+    print("  {link}")
+}

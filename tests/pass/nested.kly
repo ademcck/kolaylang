@@ -1,0 +1,69 @@
+// types that contain themselves
+struct Node { value: int, next: Node? = none }
+let n = Node(value: 1, next: Node(value: 2))
+print(n)
+print(n == n.clone())
+if let m = n.next { print(m.value) }
+
+enum Expr {
+    num(v: int)
+    add(a: Expr, b: Expr)
+    neg(e: Expr)
+}
+fn ev(e: Expr) -> int => match e {
+    Expr.num(v) => v
+    Expr.add(a, b) => ev(a) + ev(b)
+    Expr.neg(x) => -ev(x)
+}
+fn simplify(take e: Expr) -> Expr => match e {
+    Expr.neg(Expr.neg(x)) => simplify(x)
+    Expr.add(a, b) => Expr.add(simplify(a), simplify(b))
+    Expr.neg(x) => Expr.neg(simplify(x))
+    Expr.num(v) => Expr.num(v)
+}
+let e = Expr.add(Expr.num(1), Expr.neg(Expr.neg(Expr.num(2))))
+print(ev(e))
+print(simplify(e))
+
+struct Tree<T> {
+    value: T
+    left: Tree<T>? = none
+    right: Tree<T>? = none
+}
+fn insert<T: Ord>(mut t: Tree<T>?, take v: T) {
+    match t {
+        none => { t = Tree(value: v) }
+        some(_) => {}
+    }
+}
+fn add(mut t: Tree<int>, v: int) {
+    if v < t.value {
+        if let _x = t.left {}
+        if t.left == none { t.left = Tree(value: v) } else { t.left = with(t.left.clone(), v) }
+    } else {
+        if t.right == none { t.right = Tree(value: v) } else { t.right = with(t.right.clone(), v) }
+    }
+}
+fn with(take t: Tree<int>?, v: int) -> Tree<int>? {
+    if let x = t {
+        let mut y = x
+        add(mut y, v)
+        return y
+    }
+    return Tree(value: v)
+}
+fn show(t: Tree<int>?) { if let x = t { show(x.left)
+    print(x.value)
+    show(x.right) } }
+let mut t = Tree(value: 5)
+for v in [3, 8, 1, 4, 9] { add(mut t, v) }
+show(t.clone())
+print(json.stringify(t))
+let back: Tree<int> = json.parse(json.stringify(t))?
+print(back == t)
+struct A { b: B? = none, n: int = 0 }
+struct B { a: A? = none, s: str = "x" }
+print(A(b: B(a: A(n: 4))))
+let mut chain = Node(value: 0)
+for i in 0..300000 { chain = Node(value: i, next: chain) }
+print(chain.value)

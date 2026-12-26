@@ -1,0 +1,40 @@
+struct Cache<T> {
+    items: Shared<Map<str, T>>
+    log: Channel<str>
+    fn put(self, k: str, take v: T) {
+        self.log.send("{k}={v}")
+        self.items.with(mut m => m[k] = v.clone())
+    }
+    fn size(self) -> int => self.items.with(m => m.len())
+}
+fn both<T, U>(take a: T, take f: fn(T) -> U) -> (U, U) {
+    let g = f
+    let t = spawn f(a.clone())
+    let b = a.clone()
+    let u = spawn { return g(b) }
+    return (t.wait(), u.wait())
+}
+fn lens<T>(items: List<List<T>>) -> List<int> => items.parallel_map(x => x.len())
+fn start(n: int) -> List<Task<str>> => (0..n).map(i => spawn "{i}".trim())
+let c: Cache<List<int>> = Cache(items: Shared([:]), log: Channel())
+let ts = (0..4).map(i => { let k = "k{i}"
+    return spawn c.put(k, [i, i]) })
+for t in ts { t.wait() }
+print(c.size())
+c.log.close()
+print(c.log.map(x => x).sorted())
+print(lens([[1], [2, 3]]))
+print(start(3).map(t => t.wait()))
+let nested = spawn { let inner = spawn { return "inner{1}" }
+    return inner }
+print(nested.wait().wait())
+let cells = [Shared(1), Shared(2)]
+for x in cells { x.with(mut v => v *= 10) }
+print(cells.map(x => x.get()))
+print(both(2, x => x * 2))
+match Shared("a{1}").get() { "a1" => print("yes"), _ => print("no") }
+let o: Shared<int?> = Shared(none)
+o.set(5)
+print(o.get() or 0)
+o.with(mut v => { if let q = v { v = q + 1 } })
+print(o.get() or 0)

@@ -1,0 +1,39 @@
+["one", "two"]
+8
+true
+[1, 2, 255]
+["/a.txt", "/x/y/b.bin", "/z/c.txt"]
+["/a.txt", "/x", "/z"]
+["/a.txt", "/z/c.txt"]
+1
+true
+cannot delete x: the folder is not empty, use fs.remove_all
+false
+b.txt
+b.tar
+txt
+a
+b.md
+a/c
+../b/c.txt
+a/b/c.txt
+["a", "b"]
+4.0
+1.0
+3.0
+8
+true
+[6, 12, 120, 10]
+[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+180.0
+inf
+true
+[1, 2, 3, 4, 5]
+2
+true
+always
+true
+yes
+none
+true
+true

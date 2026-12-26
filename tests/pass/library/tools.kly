@@ -1,0 +1,6 @@
+import library.shape
+pub fn wrap(s: str) -> str => "<{s}>"
+pub fn far(p: shape.Point) -> bool => p.x > LIMIT
+pub const LIMIT = 100
+fn helper() -> str => "same name, separate file"
+pub fn name() -> str => helper()

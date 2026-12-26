@@ -1,0 +1,68 @@
+// The language's own 'stats' library: numbers that describe a list of numbers. It needs no import.
+// All of them take List<float>, for whole numbers write list.map(x => float(x)). An empty list stops the program.
+
+fn needs(list: List<float>, count: int, name: str) {
+    if list.len() < count { stop("stats.{name} needs at least {count} number(s)") }
+}
+/// The average.
+pub fn mean(list: List<float>) -> float {
+    needs(list, 1, "mean")
+    return list.sum() / float(list.len())
+}
+/// The value in the middle.
+pub fn median(list: List<float>) -> float => percentile(list, 50.0)
+/// The value that 'percent' of the numbers are not above. Between two numbers it takes a point in proportion.
+pub fn percentile(list: List<float>, percent: float) -> float {
+    needs(list, 1, "percentile")
+    if percent < 0.0 || percent > 100.0 { stop("stats.percentile: the percent must be from 0 to 100") }
+    let all = list.sorted()
+    let at = percent / 100.0 * float(all.len() - 1)
+    let low = int(at)
+    if low + 1 >= all.len() { return all[low] }
+    return all[low] + (all[low + 1] - all[low]) * (at - float(low))
+}
+/// The number that comes most often, the first one if several do.
+pub fn mode(list: List<float>) -> float {
+    needs(list, 1, "mode")
+    let counts = list.map(x => "{x}").counts()
+    return list.max_by(x => counts["{x}"]) or 0.0
+}
+/// How far the numbers are spread, squared. For all of a group instead of a sample of it, write whole: true.
+pub fn variance(list: List<float>, whole: bool = false) -> float {
+    needs(list, if whole { 1 } else { 2 }, "variance")
+    let middle = mean(list)
+    return list.map(x => (x - middle) * (x - middle)).sum() / float(if whole { list.len() } else { list.len() - 1 })
+}
+/// How far the numbers usually are from the average.
+pub fn deviation(list: List<float>, whole: bool = false) -> float => __sqrt(variance(list, whole))
+/// Do two lists rise and fall together? 1 is always, 0 is not related, -1 is the opposite.
+pub fn correlation(a: List<float>, b: List<float>) -> float {
+    needs(a, 2, "correlation")
+    if a.len() != b.len() { stop("stats.correlation: the lists must have the same length") }
+    let ma = mean(a)
+    let mb = mean(b)
+    let mut top = 0.0
+    let mut left = 0.0
+    let mut right = 0.0
+    for i, x in a {
+        top += (x - ma) * (b[i] - mb)
+        left += (x - ma) * (x - ma)
+        right += (b[i] - mb) * (b[i] - mb)
+    }
+    return top / __sqrt(left * right)
+}
+/// The straight line closest to the points: let (slope, start) = stats.line(x, y)
+pub fn line(x: List<float>, y: List<float>) -> (float, float) {
+    needs(x, 2, "line")
+    if x.len() != y.len() { stop("stats.line: the lists must have the same length") }
+    let mx = mean(x)
+    let my = mean(y)
+    let mut top = 0.0
+    let mut down = 0.0
+    for i, v in x {
+        top += (v - mx) * (y[i] - my)
+        down += (v - mx) * (v - mx)
+    }
+    let slope = top / down
+    return (slope, my - slope * mx)
+}

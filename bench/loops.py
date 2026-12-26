@@ -1,0 +1,14 @@
+def main():
+    longest = best = 0
+    for start in range(1, 1_000_000):
+        n = start
+        steps = 0
+        while n != 1:
+            if n % 2 == 0: n = n // 2
+            else: n = 3 * n + 1
+            steps += 1
+        if steps > longest:
+            longest = steps
+            best = start
+    print(best, longest)
+main()

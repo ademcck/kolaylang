@@ -1,0 +1,6 @@
+// The language's own 'jwt' library: signed tokens that say who a user is (HS256). It needs no import.
+
+/// Makes a token from claims written as json. 'seconds' is how long it is valid: jwt.sign(json.stringify(["sub": "42"]), secret, seconds: 3600)
+pub fn sign(claims: str, secret: str, seconds: int = 0) -> str! => __jwt_sign(claims, secret, seconds)
+/// Checks the signature and the time, and gives the claims as json: let user: User = json.parse(jwt.verify(token, secret)?)?
+pub fn verify(token: str, secret: str) -> str! => __jwt_verify(token, secret)

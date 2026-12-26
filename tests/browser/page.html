@@ -1,0 +1,13 @@
+<html><head><title>Tea shop</title></head><body>
+<h1>Tea shop</h1>
+<input id="word"><input type="date" id="day"><textarea id="note">old</textarea>
+<select id="size"><option value="1">Small</option><option value="2">Large</option></select>
+<button onclick="setTimeout(() => out.innerHTML = '<p>' + [word.value, note.value, size.value, day.value].join('|') + '</p><p>end</p>', 200)">Search now</button>
+<div id="out"></div>
+<button id="box" onclick="alert('hi'); this.innerText = 'done'">Message</button>
+<div style="height: 3000px"></div>
+<button id="low" onclick="this.innerText = 'found'">Low</button>
+<table><tr><td>1</td><td>2</td></tr></table>
+<input id="key" onkeydown="this.title = event.key + event.keyCode"><input type="file" id="file">
+<a href="next.html">Next page</a>
+</body></html>

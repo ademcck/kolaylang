@@ -1,0 +1,9 @@
+welcome /room?x=1
+echo 2 hi
+echo 100000 ğğğğğğğğğğğğğğğğğğğğ
+error: nothing came in time
+none
+error: the connection is closed
+127.0.0.1
+error: http://x: the address must start with ws:// or wss://
+true

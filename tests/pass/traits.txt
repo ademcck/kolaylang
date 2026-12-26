@@ -1,0 +1,26 @@
+circle: 3.0
+shape: 4.0
+group of 2: 13.0
+pair x: 0.5
+pair 5: 0.5
+[Circle(r: 2.0), Square(side: 3.0, notes: ["grew by 1.0"]), Group(items: [Circle(r: 3.0), Square(side: 2.0, notes: ["grew by 1.0"])], best: Circle(r: 9.0)), Pair(a: "x"), Pair(a: 5)]
+53.0
+group of 2
+true
+false true false
+circle with 363.0
+group of 2 with 31.0
+169.0
+381.75
+Circle(r: 1.0)
+none
+shape
+10000.0
+end of circle
+9.0
+circle with 363.0
+Circle(r: 5.5)
+53.0 363.0
+end of pair 5
+group of 2 with 31.0
+27.0

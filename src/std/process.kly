@@ -1,0 +1,31 @@
+// The language's own 'process' library: runs other programs. It needs no import.
+
+/// What a finished program left behind
+pub struct Output {
+    text: str
+    errors: str
+    code: int
+
+    fn is_ok(self) -> bool => self.code == 0
+}
+
+/// Runs a program and returns what it printed. Fails if the program fails.
+pub fn run(name: str, args: List<str> = [], input: str = "", dir: str = "", timeout: float = 0.0) -> str! {
+    let out = output(name, args, input: input, dir: dir, timeout: timeout)?
+    if out.is_ok() { return __trim_end(out.text) }
+    let why = out.errors.trim()
+    if why.is_empty() { fail "{name} failed with code {out.code}" }
+    fail "{name} failed with code {out.code}: {why}"
+}
+
+/// Runs a program and returns its text, errors and code. Fails only if it cannot be started or runs out of time.
+pub fn output(name: str, args: List<str> = [], input: str = "", dir: str = "", timeout: float = 0.0) -> Output! => __process_output(name, args, input, dir, timeout)
+
+/// Runs a program on the screen, it can also ask questions. Fails if the program fails.
+pub fn show(name: str, args: List<str> = [], dir: str = "") -> void! {
+    let code = __process_show(name, args, dir)?
+    if code != 0 { fail "{name} failed with code {code}" }
+}
+
+/// Ends this program with the given code. 0 means success.
+pub fn exit(code: int = 0) => __process_exit(code)

@@ -1,0 +1,21 @@
+// grades.kly uses this file with 'import grading'
+const LIMIT = 60
+
+pub enum Result {
+    passed(average: int)
+    failed(average: int)
+    missing
+
+    fn label(self) -> str => match self {
+        Result.passed => "passed"
+        Result.failed => "failed"
+        Result.missing => "no grades"
+    }
+}
+
+pub fn evaluate(grades: List<int>) -> Result {
+    if grades.is_empty() { return Result.missing }
+    let average = grades.sum() / grades.len()
+    if average >= LIMIT { return Result.passed(average) }
+    return Result.failed(average)
+}

@@ -1,0 +1,4 @@
+// has no function named 'missing_function'
+extern "C" { fn missing_function() }
+print(1)
+unsafe { missing_function() }

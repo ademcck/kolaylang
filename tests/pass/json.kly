@@ -1,0 +1,35 @@
+struct User { name: str, age: int = 18, tags: List<str> = ["new"], boss: str? = none }
+enum Event { login(user: User), move(x: int, y: int), stop }
+struct Log { events: List<Event>, meta: Map<str, float>, on: bool }
+
+let u: User = json.parse("\{\"name\": \"Ada \\u011f\\n\", \"extra\": [1, \{}], \"boss\": \"Bob\"}")?
+print(u)
+print(json.stringify(u))
+let log = Log(events: [Event.login(u.clone()), Event.move(1, -2), Event.stop], meta: ["pi": 3.5, "n": 2], on: true)
+let text = json.pretty(log)
+print(text)
+let back: Log = json.parse(text)?
+print(back == log)
+print(json.stringify([1, 2]))
+print(json.stringify("quote \" and \\"))
+fn load(s: str) -> List<int>! => json.parse(s)
+fn load2(s: str) -> int! {
+    let x: Map<str, List<int>> = json.parse(s)?
+    return x["a"][0]
+}
+for s in ["[1, 2]", "[1, 2", "[1.5]", "[\"x\"]", "[99999999999999999999]", "", "[1] x"] {
+    match load(s) { ok(l) => print(l), err(e) => print("error: {e}") }
+}
+print(load2("\{\"a\": [7]}"))
+print(load2("\{\"a\": [true]}"))
+for s in ["null", "\{\"name\": 5}", "\{\"name\": \"a\", \"tags\": [1]}", "\{}"] {
+    let r: User! = json.parse(s)
+    match r { ok(x) => print(x), err(e) => print(e) }
+}
+let o: List<int?> = json.parse("[1, null]")?
+print(o)
+let d: List<int> = json.parse("broken") or [0]
+print(d)
+let home: List<Event>! = json.parse("[\"stop\", \"missing\"]")
+print(home)
+print(json.stringify(0.0 / 0.0))

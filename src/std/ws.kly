@@ -1,0 +1,42 @@
+// The language's own 'ws' library: connections that stay open and carry messages in both directions (WebSocket). It needs no import.
+
+/// An open connection. One task can wait for messages while another one sends.
+pub struct Socket {
+    w: Native
+
+    /// Sends a text.
+    fn send(self, text: str) -> void! => __ws_send(self.w, text)
+    /// Sends bytes.
+    fn send_bytes(self, data: List<byte>) -> void! => __ws_send_bytes(self.w, data)
+    /// Waits for the next message, none means that the connection was closed. With 'timeout' it fails if nothing comes in these seconds.
+    fn receive(self, timeout: float = 0.0) -> str?! => __ws_receive(self.w, timeout)
+    /// The same for messages that are not text.
+    fn receive_bytes(self, timeout: float = 0.0) -> List<byte>?! => __ws_receive_bytes(self.w, timeout)
+    /// Says goodbye and ends the connection.
+    fn close(self) => __ws_close(self.w)
+    /// The path that was asked for, such as "/chat?room=1".
+    fn path(self) -> str => __ws_path(self.w)
+}
+
+/// Connects to a server: let chat = ws.connect("wss://example.com/chat")?
+/// 'trust' replaces the known certificates by the ones in this PEM text, for servers with a certificate of their own.
+pub fn connect(address: str, headers: Map<str, str> = [:], timeout: float = 30.0, trust: str = "") -> Socket! => Socket(w: __ws_connect(address, headers, trust, timeout)?)
+
+fn greet(s: Native, allow: List<str>, handler: fn(Socket)) {
+    // A visitor who does not speak websocket is not a problem of the server.
+    match __ws_greet(s, allow) { ok(w) => handler(Socket(w: w)), err(e) => {} }
+}
+/// Waits for connections and runs the function for each of them at the same time. Pages of other sites are refused, unless they are named in 'allow': allow: ["example.com"].
+/// With 'certificate' the connections are encrypted (wss). It is the PEM text with the certificate followed by its private key.
+pub fn serve(port: int, take handler: fn(Socket), host: str = "127.0.0.1", allow: List<str> = [], certificate: str = "") -> void! {
+    let l = __net_listen(host, port, certificate)?
+    let mut busy: List<Task<void>> = []
+    while true {
+        let s = __ws_accept(l)?
+        busy.push(spawn greet(s, allow.clone(), handler.clone()))
+        let mut i = 0
+        while i < busy.len() {
+            if busy[i].is_done() { busy.remove(i) } else { i += 1 }
+        }
+    }
+}

@@ -1,0 +1,3 @@
+import tests.code
+
+pub fn hello() -> str => code.hello()

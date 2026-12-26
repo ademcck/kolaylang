@@ -1,0 +1,6 @@
+pub fn visible() => hidden()
+fn hidden() => print(1)
+struct Inner { x: int }
+pub struct Outer { x: int }
+pub fn accept(x: int) -> int => x
+const S = 1

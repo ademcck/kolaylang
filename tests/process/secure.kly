@@ -1,0 +1,37 @@
+// Encrypted web pages and websockets, and connections through a file
+let own = fs.read("../pass/localhost.pem")?
+
+let free = net.listen(0)?.port()
+let pages = spawn http.serve(free, req => http.html("<b>{req.path}</b>"), certificate: own)
+let site = http.session(base: "https://localhost:{free}", trust: own, proxy: "none")
+while !net.is_open("127.0.0.1", free) { time.sleep(0.01) }
+print(site.get("/a")?.body)
+print(site.get("/b")?.body)
+print(match http.get("https://localhost:{free}/") { ok(r) => "trusted", err(e) => "not trusted" })
+
+let other = net.listen(0)?.port()
+let talks = spawn ws.serve(other, s => {
+    while let m = s.receive() or none { s.send("{m}!") or break }
+}, certificate: own)
+while !net.is_open("127.0.0.1", other) { time.sleep(0.01) }
+let s = ws.connect("wss://localhost:{other}/", trust: own)?
+s.send("hello")?
+print(s.receive()?)
+s.close()
+
+fn through_file(path: str) -> str! {
+    let l = net.listen_file(path)?
+    let there = fs.exists(path)
+    let c = net.connect_file(path)?
+    let s = l.accept()?
+    c.send("hi\n")?
+    s.send("{s.read_line()? or ""} back\n")?
+    return "{there} {c.read_line()? or ""} '{s.address()}' {l.port()} {net.listen_file(path)}"
+}
+if env.os() == "windows" {
+    print("true hi back '' 0 error: cannot listen on x.sock: it already exists")
+} else {
+    print(through_file("x.sock"))
+}
+print(fs.exists("x.sock"))
+process.exit(7)

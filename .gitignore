@@ -1,0 +1,9 @@
+target
+/kolay
+/kolay.exe
+*.vsix
+bench/rust-built/
+node_modules/
+dist/
+bin/
+__pycache__/

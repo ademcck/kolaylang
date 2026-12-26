@@ -1,0 +1,3 @@
+import tones
+
+pub fn red(s: str) -> str => "<{tones.name()}>{s}</v1.2.0-beta>"

@@ -1,0 +1,30 @@
+enum ReadError {
+    missing(path: str)
+    bad(line: int, text: str)
+}
+fn parse(line: int, text: str) -> int!ReadError {
+    match text.to_int() {
+        ok(n) => return n
+        err(_) => fail ReadError.bad(line, text)
+    }
+}
+fn all(xs: List<str>) -> List<int>!ReadError {
+    let mut out: List<int> = []
+    if xs.is_empty() { fail ReadError.missing("list") }
+    for i, x in xs { out.push(parse(i, x)?) }
+    return out
+}
+fn loose(x: str) -> int! => parse(1, x)? + 1
+for t in [["1", "2"], ["1", "two"], []] {
+    match all(t) {
+        ok(v) => print(v)
+        err(ReadError.missing(p)) => print("missing {p}")
+        err(ReadError.bad(l, t)) => print("line {l}: {t}")
+    }
+}
+print(loose("4")?)
+match loose("x") { ok(n) => print(n)
+    err(e) => print("text: {e}") }
+let f: fn(str) -> int! = s => s.to_int()? * 2
+print(f("21")?)
+print(f("a") or -1)

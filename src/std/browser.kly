@@ -1,0 +1,78 @@
+// The language's own 'browser' library: opens a real browser and uses it the way a person does. It needs no import.
+// It works with Chrome, Edge or Chromium, whichever is installed. For pages that do not need a browser 'http' and 'html' are faster.
+// Elements are named by CSS selectors, or by their text: "text=Sign in". Every action waits until its element is there.
+
+/// An open page
+pub struct Page {
+    b: Native
+    id: str
+
+    /// Goes to an address and waits until the page is loaded.
+    fn go(self, url: str) -> void! => __browser_go(self.b, self.id, url)
+    /// Clicks an element: page.click("button.buy") or page.click("text=Buy")
+    fn click(self, element: str) -> void! => __browser_click(self.b, self.id, element, 1)
+    /// Clicks twice.
+    fn double_click(self, element: str) -> void! => __browser_click(self.b, self.id, element, 2)
+    /// Moves the mouse over an element, for menus that open this way.
+    fn hover(self, element: str) -> void! => __browser_click(self.b, self.id, element, 0)
+    /// Replaces the content of an input field by this text.
+    fn fill(self, element: str, text: str) -> void! => __browser_fill(self.b, self.id, element, text)
+    /// Presses a key such as "Enter", "Tab", "Escape", "ArrowDown" or "a".
+    fn press(self, key: str) -> void! => __browser_press(self.b, self.id, key)
+    /// Chooses from a list, by the text that is shown or by the value.
+    fn choose(self, element: str, option: str) -> void! => __browser_choose(self.b, self.id, element, option)
+    /// Puts files into a file field.
+    fn upload(self, element: str, files: List<str>) -> void! => __browser_upload(self.b, self.id, element, files)
+
+    /// The visible text of an element.
+    fn text(self, element: str = "body") -> str! => __browser_get(self.b, self.id, element, "e.innerText ?? e.textContent")
+    /// The text of all elements that fit.
+    fn texts(self, element: str) -> List<str>! => __browser_texts(self.b, self.id, element)
+    /// What is written in an input field.
+    fn value(self, element: str) -> str! => __browser_get(self.b, self.id, element, "e.value")
+    /// Is there such an element right now? This does not wait.
+    fn has(self, element: str) -> bool! => __browser_has(self.b, self.id, element)
+    /// Waits until such an element is visible.
+    fn wait(self, element: str, seconds: float = 10.0) -> void! => __browser_wait(self.b, self.id, element, seconds, true)
+    /// Waits until no such element is visible any more.
+    fn wait_gone(self, element: str, seconds: float = 10.0) -> void! => __browser_wait(self.b, self.id, element, seconds, false)
+
+    /// The page as it is now, to search it with select, first and table: page.read()?.select("tr")
+    fn read(self) -> html.Element! => html.parse(self.html()?)
+    /// The page as it is now, as text.
+    fn html(self) -> str! => __browser_get(self.b, self.id, "html", "e.outerHTML")
+    fn title(self) -> str! => __browser_get(self.b, self.id, "html", "document.title")
+    fn url(self) -> str! => __browser_get(self.b, self.id, "html", "location.href")
+    /// Runs JavaScript in the page and gives its result: page.run("window.scrollTo(0, 5000)")
+    fn run(self, js: str) -> json.Value! => json.parse(__browser_run(self.b, self.id, js)?)
+
+    /// Goes back to the page before.
+    fn back(self) -> void! => __browser_move(self.b, self.id, "history.back()")
+    /// Loads the page again.
+    fn reload(self) -> void! => __browser_move(self.b, self.id, "location.reload()")
+    /// Saves a picture of the page as png. With 'full' also the part below the window.
+    fn screenshot(self, path: str, full: bool = false) -> void! => __browser_shot(self.b, self.id, path, full)
+    /// Saves the page as pdf.
+    fn pdf(self, path: str) -> void! => __browser_pdf(self.b, self.id, path)
+    /// The size of the window, to see a page as a phone shows it.
+    fn resize(self, width: int, height: int) -> void! => __browser_size(self.b, self.id, width, height)
+    /// The cookies of the page by name.
+    fn cookies(self) -> Map<str, str>! => __browser_cookies(self.b, self.id)
+    /// Opens another page in the same browser. Both are signed in to the same sites.
+    fn tab(self, url: str = "about:blank") -> Page! {
+        let p = Page(b: self.b.clone(), id: __browser_tab(self.b)?)
+        if url != "about:blank" { p.go(url)? }
+        return p
+    }
+    /// Closes this page. The browser itself ends when no page is held any more.
+    fn close(self) -> void! => __browser_close(self.b, self.id)
+}
+
+/// Starts a browser and opens a page. It works in the background, with 'visible' you can watch it.
+/// 'profile' is a folder that keeps sign-ins for the next time, 'path' is the browser to use, 'options' are passed to it.
+pub fn open(url: str = "about:blank", visible: bool = false, profile: str = "", path: str = "", options: List<str> = []) -> Page! {
+    let (b, id) = __browser_open(visible, profile, path, options)?
+    let p = Page(b: b, id: id)
+    if url != "about:blank" { p.go(url)? }
+    return p
+}

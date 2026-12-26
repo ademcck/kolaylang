@@ -1,0 +1,78 @@
+struct Pet { name: str, n: int = 0 }
+fn wipe(mut l: List<str>) -> str {
+    l.clear()
+    l.push("new text {l.len()}")
+    return "wiped"
+}
+fn two(a: str, b: str) -> str => "{a}/{b}"
+fn keep(mut l: List<str>, x: str) -> str {
+    l.clear()
+    return x
+}
+fn rename(mut p: Pet) -> str {
+    p.name = "other {p.name}"
+    p.n += 1
+    return p.name
+}
+fn bump(mut n: int) -> int {
+    n += 1
+    return n
+}
+let mut l = ["first {1}", "two {2}"]
+print(two(l[0], wipe(mut l)))
+print(l)
+print(two(wipe(mut l), l[0]))
+print(keep(mut l, l[0]))
+l = ["a {1}", "b {2}"]
+print("{l[1]} {wipe(mut l)} {l[0]}")
+let mut p = Pet(name: "cat {1}")
+print(p.name == rename(mut p))
+print(two(p.name, rename(mut p)))
+print([p.name, rename(mut p), p.name])
+let q = Pet(name: p.name, n: p.n)
+print(q)
+let mut n = 1
+print(n + bump(mut n))
+print(bump(mut n) + n)
+let mut ns = [10, 20, 30]
+print(ns[bump(mut n) - 3])
+ns[0] += bump(mut ns[1])
+print(ns)
+let mut sep = " "
+for w in "a b c".split(sep) {
+    sep = "{w}{w}"
+}
+print(sep)
+let mut words = ["x {1}", "y {2}"]
+for mut w in words {
+    let old = w
+    w = "{old}!"
+}
+words.push(words[0])
+words[1] = words[2]
+words.insert(0, words[1])
+print(words)
+let mut count = 0
+print([1, 2, 3].map(x => {
+    count += x
+    return count
+}))
+let mut b: List<int> = []
+for i in 0..1000 {
+    b.push(i)
+}
+print(b.len() + b[999])
+print("a\r\nb\r\n".lines().map(x => x.len()).sum())
+let mut out: List<str> = []
+for i in 0..4 {
+    for j in 0..4 {
+        if j == 2 {
+            continue
+        }
+        if i == 2 {
+            break
+        }
+        out.push("{i}{j}")
+    }
+}
+print(out.join(" "))

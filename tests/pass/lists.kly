@@ -1,0 +1,68 @@
+let mut a = [3, 1, 2]
+a.push(a.len())
+a.push(a[0])
+print(a)
+a.sort()
+print(a)
+a.reverse()
+a[0] = 9
+a[1] += 10
+print(a)
+print(a.pop())
+print(a.remove(0))
+a.insert(1, 77)
+a.swap(0, 1)
+print(a)
+print(a.get(0))
+print(a.get(99))
+print(a.get(99) or -1)
+print(a.first() or 0)
+print(a.last() or 0)
+print(a.contains(77))
+print(a.sum())
+print(a.max())
+print(a.min())
+let empty: List<int> = []
+print(empty.max())
+print(empty.sum())
+let words = ["plum", "mango", "grape"]
+print(words.sorted())
+print(words.map(w => w.to_upper()).filter(w => w.contains("A")).join("+"))
+print(words.find(w => w.len() == 5))
+print(words.find(w => w.len() == 50) or "missing")
+print(words.any(w => w == "plum"))
+print(words.all(w => w == "plum"))
+print(words.max())
+print(words.fold("", (acc, w) => "{acc}{w.len()}"))
+print(words.count(w => {
+    if w.len() > 4 {
+        return true
+    }
+    return false
+}))
+let mut grid = [[1, 2], [3, 4]]
+grid[1][0] = 30
+grid[0].push(5)
+for mut row in grid {
+    row.push(0)
+}
+for row in grid {
+    print(row.sum())
+}
+print(grid)
+let copy = grid.clone()
+grid.clear()
+print(grid.len())
+print(copy == [[1, 2, 5, 0], [30, 4, 0]])
+for mut x in a {
+    x *= 2
+}
+print(a)
+let floats = [1, 2.5]
+print(floats.sum())
+let mut names: List<str> = []
+for i in 0..5 {
+    names.push("name {i}")
+}
+names[2] = "new"
+print(names)

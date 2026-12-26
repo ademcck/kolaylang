@@ -1,0 +1,12 @@
+pub trait Shape {
+    fn area(self) -> float
+    fn describe(self) -> str => label("area {self.area()}")
+}
+fn label(s: str) -> str => "[{s}]"
+pub struct Pair<A, B> {
+    first: A
+    second: B
+    fn flip(self) -> Pair<B, A> => Pair(first: self.second.clone(), second: self.first.clone())
+}
+pub fn total<T: Shape>(xs: List<T>) -> float => xs.map(x => x.area()).sum()
+pub fn twice(f: fn(int) -> int, x: int) -> int => f(f(x))

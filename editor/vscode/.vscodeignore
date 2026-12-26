@@ -1,0 +1,6 @@
+node_modules/**
+extension.js
+colors.js
+package-lock.json
+.gitignore
+package.sh

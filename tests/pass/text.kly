@@ -1,0 +1,32 @@
+let name = "Ada"
+print("Hello {name}, {1 + 2} \{x\} \"quote\"")
+print(name.to_upper())
+print("  spaces  ".trim())
+print("çğş".len())
+print("çğş".byte_len())
+let text = """
+    one
+    two
+
+last"""
+for line in text.lines() {
+    print("[{line.trim()}]")
+}
+print("a,b,,c".split(","))
+print("a,b,".split(",").count())
+print("héy".chars().map(c => "<{c}>").join(""))
+print("abc" < "abd")
+let x = "abc"
+let y = "ab{x.len()}"
+print(y == "ab3")
+print(y != "ab3")
+print("42".to_int() or 0)
+print("4x".to_int() or -1)
+print(" 2.5 ".to_float() or 0.0)
+print("aXbX".replace("X", "--"))
+print("abc".contains("bc") && "abc".starts_with("a") && "abc".ends_with("c"))
+let mut s = "x"
+for i in 0..3 {
+    s = "{s}{i}"
+}
+print(s)

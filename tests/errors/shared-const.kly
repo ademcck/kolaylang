@@ -1,0 +1,2 @@
+const SHARED = Shared(0) // E0202
+print(1)

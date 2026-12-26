@@ -1,0 +1,6 @@
+import paint
+
+pub struct Box {
+    text: str
+    fn show(self) -> str => paint.red("[{self.text}]")
+}

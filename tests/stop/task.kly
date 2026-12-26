@@ -1,0 +1,4 @@
+// task.kly:2
+fn at(items: List<int>, i: int) -> int => items[i]
+let task = spawn at([1], 3)
+print(task.wait())

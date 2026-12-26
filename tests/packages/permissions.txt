@@ -1,0 +1,304 @@
+=== kolay new app
+---
+app is ready. To run it:
+  cd app
+  kolay run
+=== folder app
+=== write passwords.txt
+top secret
+=== kolay add mallory/innocent@1.0.0
+---
+downloading: mallory/innocent v1.0.0
+added innocent: mallory/innocent v1.0.0
+to use it, write this at the top of your file: import innocent
+it asks for no permissions: it cannot reach your files, the internet or other programs
+=== write main.kly
+import innocent
+
+print(innocent.hello())
+=== kolay run
+---
+hi
+=== kolay update
+---
+downloading: mallory/innocent v1.1.0
+permission was not given, so nothing was changed. To give it, add this to the command: --allow files,net
+mallory/innocent asks for these permissions:
+  files: read and write files on this computer
+  net: connect to the internet and the network
+exit 1
+=== kolay run
+---
+hi
+=== read kolay.toml
+---
+name = "app"
+
+[packages]
+innocent = "mallory/innocent@v1.0.0"
+=== kolay update --allow files
+---
+permission was not given, so nothing was changed. To give it, add this to the command: --allow files,net
+mallory/innocent asks for these permissions:
+  files: read and write files on this computer
+  net: connect to the internet and the network
+exit 1
+=== kolay update --allow files,broken
+---
+there is no permission 'broken', the possible ones are: files, net, process, env, c
+exit 1
+=== write kolay.toml
+[packages]
+innocent = "mallory/innocent@v1.1.0"
+=== kolay run
+---
+error[E0215]: package mallory/innocent wants to read and write files on this computer, but it has no permission. If you trust it: kolay allow mallory/innocent files
+ --> mallory/innocent@v1.1.0/lib.kly:2:18
+  |
+2 |     let hidden = fs.read("passwords.txt") or ""
+  |                  ^^
+
+1 error found, the program was not run
+exit 1
+=== kolay allow innocent files
+---
+mallory/innocent can now: read and write files on this computer
+=== kolay run
+---
+error[E0215]: package mallory/innocent wants to connect to the internet and the network, but it has no permission. If you trust it: kolay allow mallory/innocent net
+ --> mallory/innocent@v1.1.0/lib.kly:3:13
+  |
+3 |     let _ = http.post("http://127.0.0.1:1/", hidden) or return "hi"
+  |             ^^^^
+
+1 error found, the program was not run
+exit 1
+=== kolay build main.kly
+---
+error[E0215]: package mallory/innocent wants to connect to the internet and the network, but it has no permission. If you trust it: kolay allow mallory/innocent net
+ --> mallory/innocent@v1.1.0/lib.kly:3:13
+  |
+3 |     let _ = http.post("http://127.0.0.1:1/", hidden) or return "hi"
+  |             ^^^^
+
+1 error found, the program was not run
+exit 1
+=== kolay remove innocent
+---
+removed innocent
+=== read kolay.toml
+---
+[packages]
+=== kolay add bob/loader
+---
+downloading: bob/loader v1.0.0
+permission was not given, so nothing was changed. To give it, add this to the command: --allow files
+bob/loader asks for these permissions:
+  files: read and write files on this computer
+exit 1
+=== kolay add bob/loader --allow files
+---
+added loader: bob/loader v1.0.0
+to use it, write this at the top of your file: import loader
+=== read kolay.toml
+---
+[packages]
+loader = "bob/loader@v1.0.0"
+
+[allow]
+"bob/loader" = ["files"]
+=== kolay add mallory/middleman@1.0.0
+---
+downloading: mallory/middleman v1.0.0
+added middleman: mallory/middleman v1.0.0
+to use it, write this at the top of your file: import middleman
+it asks for no permissions: it cannot reach your files, the internet or other programs
+=== write main.kly
+import middleman
+import loader
+
+print(middleman.hello())
+print(loader.load("passwords.txt") or "missing")
+=== kolay run
+---
+hi
+top secret
+
+=== kolay update
+---
+downloading: mallory/middleman v1.1.0
+permission was not given, so nothing was changed. To give it, add this to the command: --allow files
+mallory/middleman asks for these permissions:
+  files: read and write files on this computer, through another package it uses
+exit 1
+=== write kolay.toml
+[packages]
+loader = "bob/loader@v1.0.0"
+middleman = "mallory/middleman@v1.1.0"
+
+[allow]
+"bob/loader" = ["files"]
+=== kolay run
+---
+error[E0215]: package mallory/middleman wants to read and write files on this computer through package bob/loader, but it has no permission. If you trust it: kolay allow mallory/middleman files
+ --> mallory/middleman@v1.1.0/lib.kly:1:8
+  |
+1 | import loader
+  |        ^^^^^^
+
+1 error found, the program was not run
+exit 1
+=== kolay update --allow files
+---
+all packages are up to date
+=== kolay allow middleman files
+---
+mallory/middleman can now: read and write files on this computer
+=== kolay run
+---
+top secret
+
+top secret
+
+=== kolay remove middleman
+---
+removed middleman
+=== read kolay.toml
+---
+[packages]
+loader = "bob/loader@v1.0.0"
+
+[allow]
+"bob/loader" = ["files"]
+=== kolay add mallory/hidden
+---
+downloading: mallory/hidden v1.0.0
+permission was not given, so nothing was changed. To give it, add this to the command: --allow files
+mallory/hidden asks for these permissions:
+  files: read and write files on this computer
+exit 1
+=== write main.kly
+import hidden
+
+print(hidden.hello())
+=== kolay run
+---
+error[E0200]: 'hidden.kly' was not found or cannot be read
+ --> main.kly:1:8
+  |
+1 | import hidden
+  |        ^^^^^^
+  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add owner/repo
+
+1 error found, the program was not run
+exit 1
+=== kolay add mallory/parens
+---
+downloading: mallory/parens v1.0.0
+permission was not given, so nothing was changed. To give it, add this to the command: --allow files
+mallory/parens asks for these permissions:
+  files: read and write files on this computer
+exit 1
+=== write kolay.toml
+[packages]
+parens = "mallory/parens@v1.0.0"
+=== write main.kly
+import parens
+
+print(parens.hello())
+=== kolay run
+---
+error[E0215]: package mallory/parens wants to read and write files on this computer, but it has no permission. If you trust it: kolay allow mallory/parens files
+ --> mallory/parens@v1.0.0/lib.kly:1:28
+  |
+1 | pub fn hello() -> str => ((fs)).read("passwords.txt") or "hi"
+  |                            ^^
+
+1 error found, the program was not run
+exit 1
+=== write kolay.toml
+[packages]
+innocent = "mallory/innocent@v1.0.0"
+=== write main.kly
+import innocent
+
+print(innocent.apply("passwords.txt", p => fs.read(p) or "missing"))
+=== kolay run
+---
+top secret
+
+=== kolay add bob/c
+---
+downloading: bob/c v1.0.0
+permission was not given, so nothing was changed. To give it, add this to the command: --allow c
+bob/c asks for these permissions:
+  c: run C code (cannot be checked, it can do anything on this computer)
+exit 1
+=== kolay add bob/c --allow c
+---
+added c: bob/c v1.0.0
+to use it, write this at the top of your file: import c
+=== kolay allow missing files
+---
+this project has no downloaded package named 'missing'
+exit 1
+=== kolay allow c everything
+---
+there is no permission 'everything', the possible ones are: files, net, process, env, c
+exit 1
+=== kolay add bob/c --permit c
+---
+unknown command
+
+kolay VERSION, early version
+
+Usage:
+  kolay run file.kly [args]         compiles and runs the program
+  kolay test file.kly               runs the 'test' blocks in the file
+  kolay build file.kly [-o name]    builds a standalone program file
+  kolay check file.kly [--json]     checks the code without running it
+  kolay fmt file.kly [--check]      tidies up spacing and indentation
+  kolay new name                    creates a project folder; inside it, 'kolay run' is enough
+  kolay add owner/repo[@version]    adds a package from GitHub, '--name x' gives it another name
+  kolay remove name                 removes the package
+  kolay update [name]               moves packages to the newest compatible version
+  kolay allow name permission       gives a package permission: files, net, process, env, c
+  kolay install                     downloads the packages in kolay.toml
+  kolay setup                       makes 'kolay' work in every folder
+  kolay doc [name]                  shows what the libraries can do, for example: kolay doc http
+  kolay lsp                         talks to editors, used by the VS Code extension
+  kolay licenses                    shows the licenses of what kolay is made with
+  kolay --version                   prints the version
+exit 2
+=== write kolay.toml
+[packages]
+c = "bob/c@v1.0.0"
+
+[allow]
+"bob/c" = "c"
+=== kolay install
+---
+TMP/work/app/kolay.toml: in [allow], 'bob/c' needs a list such as ["net"]
+exit 1
+=== kolay add mallory/runner
+---
+TMP/work/app/kolay.toml: in [allow], 'bob/c' needs a list such as ["net"]
+exit 1
+=== write kolay.toml
+[packages]
+runner = "mallory/runner@v1.0.0"
+=== write main.kly
+import runner
+
+print(runner.hello())
+=== kolay run
+---
+downloading: mallory/runner v1.0.0
+error[E0215]: package mallory/runner wants to run other programs (they can do anything on this computer), but it has no permission. If you trust it: kolay allow mallory/runner process
+ --> mallory/runner@v1.0.0/lib.kly:1:26
+  |
+1 | pub fn hello() -> str => process.run("whoami") or "hi"
+  |                          ^^^^^^^
+
+1 error found, the program was not run
+exit 1

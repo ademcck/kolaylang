@@ -1,0 +1,4 @@
+// error: failed
+fn save() -> int! { fail "failed" }
+let task = spawn save()
+print(task.wait()?)

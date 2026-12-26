@@ -1,0 +1,33 @@
+// The language's own 'mail' library: sends email. It needs no import.
+
+/// The server that delivers the mail
+pub struct Server {
+    host: str
+    user: str
+    password: str
+    port: int
+}
+/// A mail to send. Several addresses are separated by commas.
+pub struct Mail {
+    to: str
+    subject: str
+    text: str = ""
+    /// The same with formatting. Programs that cannot show it use 'text'.
+    html: str = ""
+    /// The sender, such as "Ada <ada@example.com>". Empty means the user of the server.
+    from: str = ""
+    cc: str = ""
+    /// These people get the mail, but the others do not see them.
+    bcc: str = ""
+    reply_to: str = ""
+    /// The paths of files to add.
+    files: List<str> = []
+}
+
+/// The server of your mail provider: mail.server("smtp.example.com", "ada@example.com", password). The connection is always encrypted when there is a password.
+pub fn server(host: str, user: str = "", password: str = "", port: int = 587) -> Server => Server(host: host, user: user, password: password, port: port)
+/// Sends a mail: mail.send(server, mail.Mail(to: "bob@example.com", subject: "Hello", text: "Hi Bob"))?
+pub fn send(server: Server, m: Mail) -> void! {
+    let from = if m.from == "" { server.user } else { m.from }
+    return __mail_send((server.host, server.user, server.password, server.port), (from, m.to, m.cc, m.bcc, m.reply_to), (m.subject, m.text, m.html), m.files)
+}

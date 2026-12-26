@@ -1,0 +1,28 @@
+// Methods of 'int' that are written in the language.
+
+/// The number without its sign.
+pub fn abs(n: int) -> int => if n < 0 { -n } else { n }
+/// The number to the power: 2.pow(10) is 1024. Stops the program if the result does not fit.
+pub fn pow(n: int, power: int) -> int => __int_pow(n, power)
+/// The number, but not below 'low' and not above 'high'.
+pub fn clamp(n: int, low: int, high: int) -> int => if n < low { low } else { if n > high { high } else { n } }
+/// Writes the number with this text between thousands: 1234567.group() is "1,234,567".
+pub fn group(n: int, with: str = ",") -> str => __int_group(n, with)
+/// Writes the number in another base: 255.to_base(16) is "ff".
+pub fn to_base(n: int, base: int) -> str => __int_base(n, base)
+/// The character with this number: 65.to_char() is "A".
+pub fn to_char(n: int) -> str! => __int_char(n)
+/// The bits that are 1 in both numbers.
+pub fn bit_and(n: int, other: int) -> int => __int_bits(n, other, 0)
+/// The bits that are 1 in at least one of the numbers.
+pub fn bit_or(n: int, other: int) -> int => __int_bits(n, other, 1)
+/// The bits that are different in the two numbers.
+pub fn bit_xor(n: int, other: int) -> int => __int_bits(n, other, 2)
+/// Every bit turned over.
+pub fn bit_not(n: int) -> int => -1 - n
+/// Moves the bits to the left. Those that fall off the end are lost.
+pub fn shift_left(n: int, count: int) -> int => __int_bits(n, count, 3)
+/// Moves the bits to the right and keeps the sign.
+pub fn shift_right(n: int, count: int) -> int => __int_bits(n, count, 4)
+/// How many bits are 1.
+pub fn count_ones(n: int) -> int => __int_bits(n, 0, 5)

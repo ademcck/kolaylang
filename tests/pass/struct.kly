@@ -1,0 +1,81 @@
+struct Point {
+    x: float
+    y: float = 0.0
+}
+
+struct User {
+    name: str
+    score: float = 0.0
+    tags: List<str> = []
+    at: Point = Point(x: 1.0)
+
+    fn guest() -> User => User(name: "guest")
+
+    fn add(mut self, points: float) => self.score += points
+
+    fn tag(mut self, t: str) -> int {
+        self.tags.push(t)
+        return self.tags.len()
+    }
+
+    fn title(self) -> str => "{self.name} ({self.score})"
+
+    fn finish(take self) -> List<str> {
+        return self.tags.clone()
+    }
+}
+
+struct Node {
+    name: str
+    kids: List<Node> = []
+
+    fn size(self) -> int {
+        let mut n = 1
+        for k in self.kids {
+            n += k.size()
+        }
+        return n
+    }
+}
+
+fn move_right(mut p: Point, by: float) => p.x += by
+
+fn swap_values(mut a: int, mut b: int) {
+    let t = a
+    a = b
+    b = t
+}
+
+let mut u = User(name: "Ada")
+u.add(5.0)
+u.add(2.5)
+print(u.title())
+print(u.tag("new"))
+print(u.tag("special"))
+move_right(mut u.at, 3.0)
+print(u)
+let g = User.guest()
+print(g.name)
+let p = u.at
+u.at.x = 100.0
+print(p.x)
+print(p == Point(x: 4.0))
+let tags = u.finish()
+print(tags)
+let mut a = 1
+let mut b = 2
+swap_values(mut a, mut b)
+print("{a} {b}")
+let mut l = [1, 2, 3]
+let mut c = 50
+swap_values(mut l[1], mut c)
+print("{l} {c}")
+let tree = Node(name: "root", kids: [Node(name: "a"), Node(name: "b", kids: [Node(name: "c")])])
+print(tree.size())
+print(tree.clone() == tree)
+let mut users = [User(name: "B"), User(name: "A")]
+users[0].add(1.0)
+for mut x in users {
+    x.name = "{x.name}!"
+}
+print(users.map(x => x.title()).join(", "))

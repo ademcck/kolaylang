@@ -1,0 +1,12 @@
+// called from trace.kly:9 in report
+fn average(total: int, count: int) -> int {
+    return total / count
+}
+fn half(x: int) -> int => x / 2
+fn report(xs: List<int>) -> str {
+    let sum = half(xs.sum())
+    let all = xs.map(x => x + 1)
+    return "average {average(sum, all.len())}"
+}
+let t = spawn report([])
+print(t.wait())

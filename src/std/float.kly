@@ -1,0 +1,16 @@
+// Methods of 'float' that are written in the language.
+
+/// The largest whole number that is not above it.
+pub fn floor(x: float) -> float => __float_floor(x)
+/// The smallest whole number that is not below it.
+pub fn ceil(x: float) -> float => __float_ceil(x)
+/// The number without its sign.
+pub fn abs(x: float) -> float => if x < 0.0 { -x } else { x }
+/// The number to the power.
+pub fn pow(x: float, power: float) -> float => __float_pow(x, power)
+/// The number, but not below 'low' and not above 'high'.
+pub fn clamp(x: float, low: float, high: float) -> float => if x < low { low } else { if x > high { high } else { x } }
+/// Is it "not a number"? For example the result of 0.0 / 0.0.
+pub fn is_nan(x: float) -> bool => x != x
+/// Writes the number with exactly this many decimals: 1234.5.format(2, group: ",") is "1,234.50".
+pub fn format(x: float, digits: int, group: str = "", point: str = ".") -> str => __float_format(x, digits, group, point)

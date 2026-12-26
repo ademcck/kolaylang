@@ -1,0 +1,35 @@
+201 0 50 100
+5
+yes 5 7
+5
+1
+2
+x
+4
+Tree(value: "hi", left: none, right: none)
+big 8
+other
+[2, 4]
+error: bad number zz
+error: too large 200
+small big
+["one", "two", "many"]
+42
+none
+none
+s11
+s22
+s44s33s22
+s55s44s33
+s55 s44
+s33 s22
+s22+s11
+P(name: "x!", tags: ["Q", "r"], n: 5)
+["a": P(name: none, tags: ["new", "yes"], n: none)]
+["z", "z"]
+["a1a1", "a3a3"]
+[10, 8]
+9
+cannot convert "b" to int
+[2, 3]
+none

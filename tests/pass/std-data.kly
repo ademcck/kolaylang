@@ -1,0 +1,55 @@
+struct Person { name: str, age: int, city: str?, vip: bool = false }
+let people: List<Person> = csv.parse("name,age,city,vip\nAda, 36,London,yes\n\"Bob \"\"B\"\"\",7,,\n")?
+print(people)
+print(csv.stringify(people))
+let bad: List<Person>! = csv.parse("name,age\nAda,x\n")
+print(bad)
+let miss: List<Person>! = csv.parse("name\nAda\n")
+print(miss)
+let rows: List<List<str>> = csv.parse("a;b\n1;2", ";")?
+print(rows)
+let tup: List<(str, float)> = csv.parse("a,1.5\nb,2")?
+print(tup)
+let maps: List<Map<str, json.Value>> = csv.parse("id,code,x\n1,007,2.5\n")?
+print(maps)
+print(csv.stringify([["a", "b,c"], ["d\ne", ""]], separator: ";"))
+print(csv.stringify([["a": 1], ["b": 2]]))
+
+struct Server { host: str, ports: List<int> }
+struct Settings { title: str, debug: bool = false, server: Server, extra: json.Value }
+let t = "title = \"App\"\n[server]\nhost = \"localhost\"\nports = [80, 443]\n[extra]\nwhen = 2024-05-01\nratio = 1.5\n"
+let s: Settings = toml.parse(t)?
+print(s)
+print(toml.stringify(s))
+print("{s.extra.get("ratio").to_float()} {s.extra.get("nope.deep").is_null()}")
+let e: Settings! = toml.parse("title = \"x\"\nbad\n")
+print(e)
+
+let y = r"""
+# comment
+base: &b {image: node, ports: [80, "90"]}
+services:
+  web:
+    <<: *b
+    image: nginx
+    env:
+      - A=1
+      - B: two words
+    text: |
+      line 1
+      line 2
+    none: ~
+    no: no
+    hex: 0x1F
+"""
+let v: json.Value = yaml.parse(y)?
+print(v)
+print(yaml.stringify(v))
+print(v.get("services.web.ports.1").to_text())
+let again: json.Value = yaml.parse(yaml.stringify(v))?
+print(again == v)
+let bomb: json.Value! = yaml.parse("a: [1\nb: 2")
+print(bomb)
+let body: Map<str, json.Value> = ["id": json.value(1), "tags": json.value(["a", "b"]), "none": json.Value.null]
+print(json.stringify(body))
+match body["tags"] { json.Value.list(items) => print("{items.len()} items"), _ => print("other") }

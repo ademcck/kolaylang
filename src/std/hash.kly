@@ -1,0 +1,23 @@
+// The language's own 'hash' library: fingerprints of texts and files, to compare them or to notice a change. It needs no import.
+// Passwords are not hashed with these but with crypto.hash_password.
+
+/// The usual choice: 64 letters and digits that are practically never the same for two texts.
+pub fn sha256(text: str) -> str => of(text.to_bytes(), "sha256")
+/// Twice as long as sha256.
+pub fn sha512(text: str) -> str => of(text.to_bytes(), "sha512")
+/// The newer standard family.
+pub fn sha3(text: str) -> str => of(text.to_bytes(), "sha3")
+/// As safe as sha256 and much faster.
+pub fn blake3(text: str) -> str => of(text.to_bytes(), "blake3")
+/// Broken, two different files can be made with the same result. Only for comparing with old lists.
+pub fn md5(text: str) -> str => of(text.to_bytes(), "md5")
+/// Broken, only for comparing with old lists.
+pub fn sha1(text: str) -> str => of(text.to_bytes(), "sha1")
+/// A short number that notices accidental damage, not deliberate changes.
+pub fn crc32(text: str) -> int => __hash_crc32(text.to_bytes())
+/// The hash of bytes. The kind is "sha256", "sha512", "sha3", "blake3", "sha1" or "md5".
+pub fn of(data: List<byte>, kind: str = "sha256") -> str => __hash_of(data, kind)
+/// The hash of a file, read piece by piece, so its size does not matter.
+pub fn file(path: str, kind: str = "sha256") -> str! => __hash_file(path, kind)
+/// Shows that a text comes from someone who knows the key: what services expect as the signature of a request. The kind is "sha256", "sha512" or "sha1".
+pub fn hmac(key: str, text: str, kind: str = "sha256") -> str => __hash_hmac(key.to_bytes(), text.to_bytes(), kind)

@@ -1,0 +1,59 @@
+let double: fn(int) -> int = x => x * 2
+print(double(21))
+fn triple(x: int) -> int => x * 3
+let fs = [double, triple, x => x + 1]
+print(fs.map(f => f(10)))
+fn adder(n: int) -> fn(int) -> int => x => x + n
+let add5 = adder(5)
+print(add5(1))
+print([1, 2, 3].map(add5))
+print([1, 2, 3].map(adder(100)))
+print([1, 2, 3].map(triple))
+struct Button {
+    label: str
+    on_click: fn(str) -> str
+}
+let who = "Ada"
+let b = Button(label: "okay", on_click: s => "{who} said {s}")
+print(b.on_click(b.label))
+let mut handlers: Map<str, fn(int) -> int> = [:]
+handlers["two"] = double
+handlers["square"] = x => x * x
+for k, h in handlers { print("{k}: {h(7)}") }
+print(handlers["square"](9))
+fn apply(times: int, f: fn(int)) { for i in 0..times { f(i) } }
+let mut log: List<str> = []
+apply(3, i => log.push("step {i}"))
+print(log)
+let names = ["x", "yy"]
+let lens = () => names.map(n => n.len()).sum()
+print(lens())
+fn compose<A, B, C>(take f: fn(A) -> B, take g: fn(B) -> C) -> fn(A) -> C => x => g(f(x))
+let h = compose(triple, x => "[{x}]")
+print(h(4))
+let point = (3, "five")
+print(point)
+print(point.0 + 1)
+let (a, s) = point
+print("{a} {s}")
+fn minmax(xs: List<int>) -> (int, int)? {
+    let lo = xs.min()?
+    let hi = xs.max()?
+    return (lo, hi)
+}
+if let p = minmax([4, 1, 9]) { print("{p.0}..{p.1}") }
+let pairs = [("ada", 1), ("efe", 2)]
+for (n, k) in pairs { print("{n}={k}") }
+for i, p in pairs { print("{i}:{p}") }
+print(pairs.map((n, k) => "{n}{k}").join(","))
+match (1, "a") {
+    (1, x) => print("one {x}")
+    (_, _) => print("other")
+}
+let m = ["a": 1, "b": 2]
+for kv in m { print(kv) }
+print(m.map((k, v) => (v, k)))
+let mut t = (1, [2])
+t.0 = 5
+t.1.push(3)
+print(t)

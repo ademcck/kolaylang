@@ -1,0 +1,23 @@
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+("900150983cd24fb0d6963f7d28e17f72", "a9993e364706816aba3e25717850c26c9cd0d89d", 3421780262)
+("ddaf35a193617aba", "3a985da74fe225b2", "6437b3ac38465133")
+f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+(true, error: missing.txt: file not found)
+(true, true, false, false)
+(43, 6, 5)
+("hello ğ", error: the key is wrong or the text was changed, error: the encrypted text is not complete, error: this is not a key, make one with crypto.new_key())
+("diary", error: the password is wrong or the text was changed)
+(true, false, true)
+(true, true, false, false)
+(Claims(sub: "42", admin: true), error: jwt: the signature is wrong, error: jwt: this is not a token, error: jwt: the secret is too short to be safe, use at least 16 characters, for example from crypto.token())
+{"iat":1516239022,"name":"John Doe","sub":"1234567890"}
+("aGk/Pg==", "aGk_Pg", "hi?>", "hi?>", error: this is not base64 text)
+("He", [2, 1], [1, 2], 65535, -1, error: there are no 2 bytes at position 0, the data has 1)
+(1.5, 2, 7, 5, -6, 1024, -4, 8)
+(true, true, error: the data is larger than 10 bytes when opened, error: this is not gzip data, or it is damaged)
+(2.5, 2.5, 2.0, 2.0, 1.0, (2.0, 1.0), 4.6)
+[Entry(name: "in/", size: 0, compressed: 0, is_dir: true), Entry(name: "in/a.txt", size: 5, compressed: 7, is_dir: false), Entry(name: "b.txt", size: 300, compressed: 8, is_dir: false)]
+hello
+[0]
+2
+hello

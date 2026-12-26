@@ -1,0 +1,14 @@
+fn count_primes(from: int) -> int {
+    let mut count = 0
+    for n in from..from + 100_000 {
+        let mut prime = n > 1
+        let mut d = 2
+        while prime && d * d <= n {
+            if n % d == 0 { prime = false }
+            d += 1
+        }
+        if prime { count += 1 }
+    }
+    return count
+}
+print((0..16).map(i => i * 100_000).parallel_map(count_primes).sum())

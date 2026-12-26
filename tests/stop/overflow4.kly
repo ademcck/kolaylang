@@ -1,0 +1,4 @@
+// a number went past the limit of 'int'
+let x = 3074457345618258602
+print(x * 3)
+print((x + 1) * 3)

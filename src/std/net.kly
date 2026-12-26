@@ -1,0 +1,71 @@
+// The language's own 'net' library: plain connections, for talking to programs that have no library of their own. It needs no import.
+// For web pages use 'http', for live messages 'ws'.
+
+/// An open connection
+pub struct Connection {
+    c: Native
+
+    /// Sends a text. Nothing is added to it, a line needs its own "\n".
+    fn send(self, text: str) -> void! => __net_send(self.c, text.to_bytes())
+    /// Sends bytes.
+    fn send_bytes(self, data: List<byte>) -> void! => __net_send(self.c, data)
+    /// Waits for the next line, none means that the other side has closed the connection.
+    fn read_line(self) -> str?! => __net_line(self.c)
+    /// Waits for the next bytes and gives at most this many. Empty means that the connection has ended.
+    fn read(self, most: int = 65536) -> List<byte>! => __net_read(self.c, most)
+    /// Waits for exactly this many bytes.
+    fn read_exact(self, size: int) -> List<byte>! => __net_exact(self.c, size)
+    /// Reads until the other side closes the connection.
+    fn read_all(self) -> List<byte>! => __net_all(self.c)
+    /// How long reading may wait. 0 is without end.
+    fn timeout(self, seconds: float) => __net_wait(self.c, seconds)
+    /// Ends the connection. It also ends when nobody holds it any more.
+    fn close(self) => __net_close(self.c)
+    /// The address of the other side.
+    fn address(self) -> str => __net_address(self.c)
+}
+
+/// Waits for others to connect
+pub struct Listener {
+    l: Native
+
+    /// Waits for the next connection.
+    fn accept(self) -> Connection! => Connection(c: __net_accept(self.l)?)
+    /// The port, useful if it was opened with 0.
+    fn port(self) -> int => __net_port(self.l)
+}
+
+/// Sends and receives single packets (UDP)
+pub struct Packets {
+    s: Native
+
+    /// Sends a packet. Nobody tells whether it arrives.
+    fn send(self, host: str, port: int, data: List<byte>) -> void! => __net_udp_send(self.s, host, port, data)
+    /// Waits for a packet. With 'timeout' it fails if none comes in these seconds.
+    fn receive(self, timeout: float = 0.0) -> Packet! => __net_udp_receive(self.s, timeout)
+    /// The port, useful if it was opened with 0.
+    fn port(self) -> int => __net_udp_port(self.s)
+}
+/// A received packet and who sent it
+pub struct Packet {
+    data: List<byte>
+    host: str
+    port: int
+}
+
+/// Connects to a program on another computer. With 'tls' the connection is encrypted and the name of the other side is checked.
+/// 'trust' replaces the known certificates by the ones in this PEM text, for servers with a certificate of their own.
+pub fn connect(host: str, port: int, tls: bool = false, timeout: float = 30.0, trust: str = "") -> Connection! => Connection(c: __net_connect(host, port, tls, trust, timeout)?)
+/// Starts to wait for connections. Only this computer can connect, for all others write host: "0.0.0.0".
+/// With 'certificate' the connections are encrypted. It is the PEM text with the certificate followed by its private key, usually from a file: fs.read("site.pem")?
+pub fn listen(port: int, host: str = "127.0.0.1", certificate: str = "") -> Listener! => Listener(l: __net_listen(host, port, certificate)?)
+/// Connects to a program on this computer that waits at a file, such as "/var/run/docker.sock" (Linux and Mac).
+pub fn connect_file(path: str) -> Connection! => Connection(c: __net_connect_file(path)?)
+/// Waits at a file for programs on this computer. Who may connect is decided by the rights of the folder (Linux and Mac).
+pub fn listen_file(path: str) -> Listener! => Listener(l: __net_listen_file(path)?)
+/// Opens a port for packets, 0 takes a free one.
+pub fn packets(port: int = 0, host: str = "127.0.0.1") -> Packets! => Packets(s: __net_udp(host, port)?)
+/// The number addresses behind a name.
+pub fn lookup(host: str) -> List<str>! => __net_lookup(host)
+/// Does something answer on this port?
+pub fn is_open(host: str, port: int, timeout: float = 2.0) -> bool => match connect(host, port, timeout: timeout) { ok(c) => true, err(e) => false }

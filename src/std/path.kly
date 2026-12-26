@@ -1,0 +1,22 @@
+// The language's own 'path' library: works on the text of a path and never touches the disk. It needs no import.
+
+/// Joins the parts with the separator of the operating system: path.join("data", "a.txt").
+pub fn join(a: str, b: str, c: str = "", d: str = "") -> str => __path_join([a, b, c, d])
+/// The last part: "a/b.txt" gives "b.txt".
+pub fn name(path: str) -> str => __path_name(path)
+/// The last part without the extension: "a/b.txt" gives "b".
+pub fn stem(path: str) -> str => __path_stem(path)
+/// The extension without the dot: "a/b.txt" gives "txt". Empty if there is none.
+pub fn extension(path: str) -> str => __path_extension(path)
+/// The folder it is in: "a/b.txt" gives "a".
+pub fn parent(path: str) -> str => __path_parent(path)
+/// The same path with another extension: path.with_extension("a.txt", "md") gives "a.md".
+pub fn with_extension(path: str, extension: str) -> str => __path_with_extension(path, extension)
+/// The parts between the separators.
+pub fn parts(path: str) -> List<str> => __path_parts(path)
+/// Does it start from the root of the disk?
+pub fn is_absolute(path: str) -> bool => __path_is_absolute(path)
+/// Resolves the '.' and '..' in it.
+pub fn normalize(path: str) -> str => __path_normalize(path)
+/// The way from one folder to a path: path.relative("a/b/c.txt", from: "a") gives "b/c.txt".
+pub fn relative(path: str, from: str) -> str => __path_relative(path, from)

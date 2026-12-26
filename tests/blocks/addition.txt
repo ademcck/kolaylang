@@ -1,0 +1,11 @@
+✓ addition
+✗ wrong
+    this first
+    program stopped: an 'assert' condition was false
+      --> addition.kly:12
+✗ passing errors
+    error: cannot convert "x" to int
+      --> addition.kly:17
+✓ imported
+
+2/4 passed

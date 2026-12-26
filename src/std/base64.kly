@@ -1,0 +1,10 @@
+// The language's own 'base64' library: writes bytes with letters and digits. It hides nothing, for secrets use 'crypto'. It needs no import.
+
+/// A text as base64. With 'url' the result can be used in web addresses.
+pub fn encode(text: str, url: bool = false) -> str => __base64_encode(text.to_bytes(), url)
+/// The text behind a base64 text, of either form.
+pub fn decode(text: str) -> str! => __base64_decode(text)?.to_text()?
+/// Bytes as base64.
+pub fn encode_bytes(data: List<byte>, url: bool = false) -> str => __base64_encode(data, url)
+/// The bytes behind a base64 text.
+pub fn decode_bytes(text: str) -> List<byte>! => __base64_decode(text)

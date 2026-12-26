@@ -1,0 +1,3 @@
+import loader
+
+pub fn hello() -> str => loader.load("passwords.txt") or "hi"

@@ -1,0 +1,25 @@
+// Methods of 'Set' that are written in the language.
+
+/// The items that are in at least one of the two.
+pub fn union<T: Key>(set: Set<T>, other: Set<T>) -> Set<T> {
+    let mut out = set.clone()
+    for x in other { out.add(x.clone()) }
+    return out
+}
+/// The items that are in both.
+pub fn common<T: Key>(set: Set<T>, other: Set<T>) -> Set<T> {
+    let mut out: Set<T> = []
+    for x in set { if other.contains(x) { out.add(x.clone()) } }
+    return out
+}
+/// The items that are not in the other one.
+pub fn minus<T: Key>(set: Set<T>, other: Set<T>) -> Set<T> {
+    let mut out: Set<T> = []
+    for x in set { if !other.contains(x) { out.add(x.clone()) } }
+    return out
+}
+/// Are all the items also in the other one?
+pub fn is_part_of<T: Key>(set: Set<T>, other: Set<T>) -> bool {
+    for x in set { if !other.contains(x) { return false } }
+    return true
+}

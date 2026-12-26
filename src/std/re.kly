@@ -1,0 +1,41 @@
+// The language's own 're' library: regular expressions. It needs no import.
+// Write patterns as r"..." so that '\' and '{' stay as they are.
+
+/// One match in a text
+pub struct Match {
+    text: str
+    /// The position of the first character, and the position after the last one
+    start: int
+    end: int
+    /// What each (...) matched, in order. Empty if it took no part.
+    groups: List<str>
+    /// What each (?<name>...) matched.
+    names: Map<str, str>
+}
+
+/// The first match, or none: re.find(r"\d+", "room 42")?.text is "42".
+pub fn find(pattern: str, text: str) -> Match? => __re_find(pattern, text)
+/// All matches, from left to right.
+pub fn find_all(pattern: str, text: str) -> List<Match> => __re_find_all(pattern, text)
+/// Does the pattern appear in the text? Put ^ and $ around the pattern to check the whole text.
+pub fn matches(pattern: str, text: str) -> bool => __re_matches(pattern, text)
+/// Replaces every match. In the new text $1 is the first (...) and $name a named one.
+pub fn replace(pattern: str, text: str, with: str) -> str => __re_replace(pattern, text, with)
+/// Replaces every match with what the function gives: re.replace_with(r"\d+", text, m => "<{m.text}>")
+pub fn replace_with(pattern: str, text: str, f: fn(Match) -> str) -> str {
+    let mut out: List<str> = []
+    let mut at = 0
+    for m in find_all(pattern, text) {
+        out.push(text.slice(at, m.start))
+        out.push(f(m))
+        at = m.end
+    }
+    out.push(text.slice(at))
+    return out.join("")
+}
+/// Splits the text at every match.
+pub fn split(pattern: str, text: str) -> List<str> => __re_split(pattern, text)
+/// Makes a text safe to put into a pattern, so that its characters have no special meaning.
+pub fn escape(text: str) -> str => __re_escape(text)
+/// Is this a valid pattern? For patterns that come from outside. The other functions stop the program if it is not.
+pub fn check(pattern: str) -> void! => __re_check(pattern)

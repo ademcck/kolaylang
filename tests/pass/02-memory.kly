@@ -1,0 +1,12 @@
+// Three ways to pass a value: read it, change it, own it
+fn total(items: List<int>) -> int => items.sum()
+
+fn add(mut items: List<int>, value: int) => items.push(value)
+
+fn archive(take items: List<int>) => print("{items.len()} records archived")
+
+let mut scores = [10, 20]
+add(mut scores, 30)
+print(total(scores))       // 60
+archive(scores)
+// print(total(scores))    // would not compile: scores now belongs to archive

@@ -1,0 +1,61 @@
+let dir = fs.temp_dir()?
+let file = "{dir}/a.txt"
+fs.write(file, "one\n")?
+fs.append(file, "two\n")?
+print(fs.lines(file)?)
+print(fs.size(file)?)
+print(fs.exists(file) && fs.is_file(file) && fs.is_dir(dir) && !fs.is_dir(file))
+fs.make_dir("{dir}/x/y")?
+fs.write_bytes("{dir}/x/y/b.bin", [1, 2, 255])?
+print(fs.read_bytes("{dir}/x/y/b.bin")?)
+fs.copy("{dir}/x", "{dir}/z")?
+fs.move("{dir}/z/y/b.bin", "{dir}/z/c.txt")?
+print(fs.walk(dir)?.map(p => p.slice(dir.len()).replace("\\", "/")))
+print(fs.list(dir)?.map(p => p.slice(dir.len()).replace("\\", "/")))
+print(fs.glob("{dir}/**/*.txt")?.map(p => p.slice(dir.len()).replace("\\", "/")))
+print(fs.glob("{dir}/?.txt")?.len())
+print(fs.info(file)?.modified > 1.0e9)
+let gone = fs.remove("{dir}/x")
+print(match gone { ok(_) => "deleted", err(e) => e.replace("{dir}/", "") })
+fs.remove(file)?
+print(fs.exists(file))
+fs.remove_all(dir)?
+
+print(path.name("a/b.txt"))
+print(path.stem("a/b.tar.gz"))
+print(path.extension("a/b.txt"))
+print(path.parent("a/b.txt"))
+print(path.with_extension("b.txt", "md"))
+print(path.normalize("a/./b/../c").replace("\\", "/"))
+print(path.relative("a/b/c.txt", from: "a/x").replace("\\", "/"))
+print(path.join("a", "b", "c.txt").replace("\\", "/"))
+print(path.parts("a/b"))
+
+print(math.sqrt(16.0))
+print(math.sin(math.pi / 2.0))
+print(math.log(8.0, 2.0))
+print(math.max(3, 7) + math.min(1, 2))
+print(math.is_close(0.1 + 0.2, 0.3))
+print([math.gcd(12, 18), math.lcm(4, 6), math.factorial(5), math.choose(5, 2)])
+print((1..30).filter(n => math.is_prime(n)))
+print(math.degrees(math.pi).round())
+print(math.infinity)
+
+random.seed(7)
+let first = [random.int(1, 100), random.int(1, 100)]
+random.seed(7)
+print(first == [random.int(1, 100), random.int(1, 100)])
+let mut cards = (1..=5).map(n => n)
+random.shuffle(mut cards)
+print(cards.sorted())
+print(random.sample(cards, 2).len())
+print(random.choice([4, 4]) == 4)
+print(random.weighted(["never", "always"], [0.0, 1.0]))
+let r = random.float(2.0, 3.0)
+print(r >= 2.0 && r < 3.0)
+
+env.set("KOLAY_TEST", "yes")
+print(env.get("KOLAY_TEST"))
+print(env.get("KOLAY_NOT_THERE"))
+print(env.all().contains("KOLAY_TEST") && env.cores() > 0)
+print(time.measure(() => time.sleep(0.01)) >= 0.01)

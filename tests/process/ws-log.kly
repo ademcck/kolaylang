@@ -1,0 +1,36 @@
+let dir = fs.temp_dir()?
+fn chat(s: ws.Socket) {
+    s.send("welcome {s.path()}") or return
+    while true {
+        let r = s.receive() or none
+        let m = r or return
+        if m == "bye" { s.close() }
+        s.send("echo {m.len()} {m.slice(0, 20)}") or return
+    }
+}
+let server = spawn ws.serve(PORT, chat)
+const PORT = 48123
+time.sleep(0.2)
+let w = ws.connect("ws://127.0.0.1:{PORT}/room?x=1")?
+print(w.receive()?)
+w.send("hi")?
+print(w.receive()?)
+w.send("ğ".repeat(100000))?
+print(w.receive()?)
+print(w.receive(timeout: 0.1))
+w.send("bye")?
+print(w.receive()?)
+print(w.send("x"))
+print(net.connect("127.0.0.1", PORT)?.address())
+print(ws.connect("http://x"))
+log.debug("no")
+log.info("yes\nmore")
+log.level("debug")
+log.debug("now")
+log.file("{dir}/l.txt")?
+log.as_json()
+log.error("bad \"x\"")
+print(fs.read("{dir}/l.txt")?.contains("\"level\":\"error\""))
+
+fs.remove_all(dir)?
+process.exit(7)

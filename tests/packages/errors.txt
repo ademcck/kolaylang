@@ -1,0 +1,163 @@
+=== kolay install
+---
+there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add owner/repo
+exit 1
+=== kolay run
+---
+there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add owner/repo
+exit 2
+=== kolay add nobody/nothing
+---
+github.com/nobody/nothing was not found. Check the name; private repositories are not supported yet
+exit 1
+=== kolay add alice/kolay-color@9.0.0
+---
+github.com/alice/kolay-color has no version or branch named '9.0.0'
+exit 1
+=== kolay add color
+---
+cannot understand "color", write "owner/repo" or "./folder"
+exit 1
+=== kolay add bob/empty
+---
+downloading: bob/empty v1.0.0
+github.com/bob/empty is not a package, it has no lib.kly file at its root
+exit 1
+=== kolay add bob/outside
+---
+downloading: bob/outside v1.0.0
+package bob/outside@v1.0.0 asks for a local folder (../../home), published packages cannot do that
+exit 1
+=== kolay add bob/traversal
+---
+downloading: bob/traversal v1.0.0
+bob/traversal: the package contains an invalid file path: traversal-x/../../lib.kly
+exit 1
+=== kolay add alice/kolay-color --name http
+---
+'http' is a built-in module of the language, give the package another name
+exit 1
+=== kolay add alice/kolay-color --name two-names
+---
+'two-names' cannot be a package name, it must be a single word that starts with a letter
+exit 1
+=== read kolay.toml
+---
+missing
+=== kolay add bob/c --allow c
+---
+downloading: bob/c v1.0.0
+added c: bob/c v1.0.0
+to use it, write this at the top of your file: import c
+=== write main.kly
+import c
+
+print(c.size(-3))
+=== kolay run
+---
+3
+=== write local/lib.kly
+pub fn hi() -> str => "from the package"
+=== kolay add ./local
+---
+added local: ./local
+to use it, write this at the top of your file: import local
+=== kolay add alice/kolay-color --name local
+---
+there is already another package named 'local'. If you need both: kolay add alice/kolay-color --name other_name
+exit 1
+=== write main.kly
+import local
+import local.missing
+import lost
+
+print(local.hi())
+=== kolay run
+---
+error[E0200]: package 'local' has no file 'missing.kly'
+ --> main.kly:2:8
+  |
+2 | import local.missing
+  |        ^^^^^^^^^^^^^
+
+error[E0200]: 'lost.kly' was not found or cannot be read
+ --> main.kly:3:8
+  |
+3 | import lost
+  |        ^^^^
+  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add owner/repo
+
+2 errors found, the program was not run
+exit 1
+=== write main.kly
+import local
+
+print(local.hi())
+=== kolay run
+---
+from the package
+=== write local.kly
+pub fn hi() -> str => "from the file"
+=== kolay run
+---
+error[E0206]: 'local' is both a package and a file in this folder
+ --> main.kly:1:8
+  |
+1 | import local
+  |        ^^^^^
+  = help: rename the file local.kly, or add the package under another name with '--name'
+
+1 error found, the program was not run
+exit 1
+=== kolay add alice/kolay-color
+---
+downloading: alice/kolay-color v2.0.0
+added color: alice/kolay-color v2.0.0
+to use it, write this at the top of your file: import color
+it asks for no permissions: it cannot reach your files, the internet or other programs
+=== write main.kly
+import color
+
+print(color.red("x"))
+=== kolay run
+---
+<red>x</v2.0.0>
+=== clear cache
+=== damage alice/kolay-color v2.0.0
+=== kolay run
+---
+downloading: bob/c v1.0.0
+downloading: alice/kolay-color v2.0.0
+error[E0214]: the content of package alice/kolay-color v2.0.0 does not match kolay.lock, so it was not used. The package may have been changed after release
+ --> main.kly:1:8
+  |
+1 | import color
+  |        ^^^^^
+
+1 error found, the program was not run
+exit 1
+=== write kolay.toml
+[packages]
+color = "alice/kolay-color"
+=== kolay run
+---
+error[E0214]: TMP/work/kolay.toml: 'color': no version given; to find it and fill it in: kolay add alice/kolay-color
+ --> main.kly:1:8
+  |
+1 | import color
+  |        ^^^^^
+
+1 error found, the program was not run
+exit 1
+=== write kolay.toml
+[packages
+=== kolay run
+---
+error[E0214]: TMP/work/kolay.toml:1: syntax error
+ --> main.kly:1:8
+  |
+1 | import color
+  |        ^^^^^
+
+1 error found, the program was not run
+exit 1

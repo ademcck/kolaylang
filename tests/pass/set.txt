@@ -1,0 +1,42 @@
+Set([])
+true true false 2 Set([3, 1])
+true false true false
+Set(["b", "a", "c"])
+b
+a
+c
+0 b
+1 a
+2 c
+["bb", "aa", "cc"]
+["b", "c"]
+2 true false
+Set(["b", "a", "c", "d"]) Set(["c"]) Set(["b", "a"])
+true false
+true
+[3, 1, 2]
+[3, 1, 2]
+13 9
+["a", "b", "c"]
+new 0
+new 1
+new 2
+new 3
+new 4
+new 5
+[Point(x: 1, y: 2): "c", Point(x: 2, y: 1): "b"]
+c
+b
+false
+3
+yes
+2
+[(2, true): ["ab"], (2, false): ["cd"], (1, true): ["a"]]
+Set([none, 1])
+["b","a","c"]
+true
+Doc(tags: Set(["x", "y"]), seen: Set([]))
+1000
+0 1000 true false
+2
+Set([1, 7])

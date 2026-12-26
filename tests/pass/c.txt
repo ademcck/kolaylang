@@ -1,0 +1,14 @@
+1.0
+1.5
+0.5
+Part(power: 4)
+6
+65
+-42
+false
+hello
+missing
+missing
+false
+[1.0, 4.0, 9.0]
+1.0

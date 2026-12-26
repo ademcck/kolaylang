@@ -1,0 +1,55 @@
+struct Bag { items: List<int> }
+fn archive(take items: List<int>) => print(items.len())
+fn give(items: List<int>) -> List<int> => items  // E0302
+let bag = Bag(items: [1])
+let x = bag.items  // E0302
+let grid = [[1]]
+let row = grid[0]  // E0302
+let mut m = [1, 2]
+for i in m {
+    m.push(i)  // E0303
+}
+for i in m {
+    archive(m)  // E0303
+}
+for i in m.filter(z => z > 1) {
+    m.clear()  // E0303
+}
+fn two(mut a: List<int>, b: List<int>) => a.push(b.len())
+two(mut m, m)  // E0303
+fn both(mut a: int, mut b: int) => a += b
+let mut n = 1
+both(mut n, mut n)  // E0303
+both(mut m[0], mut m[1])  // E0303
+let mut o: List<int>? = [1]
+if let s = o {
+    o = none  // E0303
+}
+let mut t = "a b"
+for w in t.split(" ") {
+    t = w  // E0303
+}
+m.map(z => {
+    m.push(1)  // E0303
+    return z
+})
+two(mut m, grid[0])
+two(mut m, m.clone())
+let mut gr = [[1]]
+for mut row in gr {
+    for x in row {
+        row.push(x)  // E0303
+    }
+    gr.clear()  // E0303
+}
+struct Bin {
+    l: List<int>
+    fn eat(mut self, x: List<int>) => self.l.push(x.len())
+    fn grow(mut self) {
+        for x in self.l {
+            self.l.push(x)  // E0303
+        }
+    }
+}
+let mut bin = Bin(l: [1])
+bin.eat(bin.l)  // E0303

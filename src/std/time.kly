@@ -1,0 +1,15 @@
+// The language's own 'time' library: clocks and waiting. It needs no import.
+// For calendar dates see 'date'.
+
+/// The current time in seconds since 1970.
+pub fn now() -> float => __time_now()
+/// Waits this many seconds.
+pub fn sleep(seconds: float) => __time_sleep(seconds)
+/// Seconds from a clock that never jumps. Used to measure how long something takes.
+pub fn clock() -> float => __time_clock()
+/// Runs the function and gives how many seconds it took.
+pub fn measure(f: fn()) -> float {
+    let start = __time_clock()
+    f()
+    return __time_clock() - start
+}

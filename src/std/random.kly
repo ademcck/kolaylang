@@ -1,0 +1,38 @@
+// The language's own 'random' library, for games and experiments. For passwords and keys use 'crypto'. It needs no import.
+
+/// A random integer, both ends included.
+pub fn int(from: int, to: int) -> int => __random_int(from, to)
+/// A random number between 0 and 1, or between two numbers.
+pub fn float(from: float = 0.0, to: float = 1.0) -> float => from + __random_float() * (to - from)
+/// True with the given chance: random.bool(0.1) is true one time out of ten.
+pub fn bool(chance: float = 0.5) -> bool => __random_float() < chance
+/// One item of the list, or none if it is empty.
+pub fn choice<T>(list: List<T>) -> T? => if list.is_empty() { none } else { list[__random_int(0, list.len() - 1)].clone() }
+/// Different items of the list in random order.
+pub fn sample<T>(list: List<T>, count: int) -> List<T> {
+    let mut out = list.clone()
+    shuffle(mut out)
+    return out.take(count)
+}
+/// One item, where items with a larger weight come more often: random.weighted(["rare", "common"], [1.0, 9.0]).
+pub fn weighted<T>(list: List<T>, weights: List<float>) -> T? {
+    if list.len() != weights.len() { stop("random.weighted: there must be one weight for each item") }
+    let mut left = __random_float() * weights.sum()
+    for i, w in weights {
+        left -= w
+        if left < 0.0 { return list[i].clone() }
+    }
+    return if list.is_empty() { none } else { list[list.len() - 1].clone() }
+}
+/// Mixes the list itself.
+pub fn shuffle<T>(mut list: List<T>) {
+    let mut i = list.len() - 1
+    while i > 0 {
+        list.swap(i, __random_int(0, i))
+        i -= 1
+    }
+}
+/// A number around 'mean' that follows the bell curve.
+pub fn normal(mean: float = 0.0, deviation: float = 1.0) -> float => mean + deviation * __random_normal()
+/// After the same seed the same numbers come. Used to repeat an experiment.
+pub fn seed(n: int) => __random_seed(n)

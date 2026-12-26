@@ -1,0 +1,2 @@
+let a = true
+if a and a { print(1) } // E0100

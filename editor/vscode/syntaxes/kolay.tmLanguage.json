@@ -1,0 +1,59 @@
+{
+  "name": "Kolay",
+  "scopeName": "source.kolay",
+  "patterns": [{ "include": "#code" }],
+  "repository": {
+    "code": { "patterns": [
+      { "include": "#comments" }, { "include": "#strings" }, { "include": "#numbers" }, { "include": "#definitions" },
+      { "include": "#keywords" }, { "include": "#types" }, { "include": "#calls" }, { "include": "#names" }, { "include": "#operators" }
+    ] },
+    "comments": { "patterns": [
+      { "name": "comment.line.documentation.kolay", "match": "///.*$" },
+      { "name": "comment.line.double-slash.kolay", "match": "//.*$" }
+    ] },
+    "inside": { "patterns": [
+      { "name": "constant.character.escape.kolay", "match": "\\\\." },
+      { "name": "meta.interpolation.kolay", "begin": "\\{", "end": "\\}",
+        "beginCaptures": { "0": { "name": "punctuation.definition.interpolation.begin.kolay" } },
+        "endCaptures": { "0": { "name": "punctuation.definition.interpolation.end.kolay" } },
+        "contentName": "meta.embedded.line.kolay", "patterns": [{ "include": "#braces" }, { "include": "#code" }] }
+    ] },
+    "braces": { "begin": "\\{", "end": "\\}", "patterns": [{ "include": "#braces" }, { "include": "#code" }] },
+    "strings": { "patterns": [
+      { "name": "string.quoted.triple.raw.kolay", "begin": "\\br\"\"\"", "end": "\"\"\"" },
+      { "name": "string.quoted.double.raw.kolay", "begin": "\\br\"", "end": "\"|$" },
+      { "name": "string.quoted.triple.kolay", "begin": "\"\"\"", "end": "\"\"\"", "patterns": [{ "include": "#inside" }] },
+      { "name": "string.quoted.double.kolay", "begin": "\"", "end": "\"|$", "patterns": [{ "include": "#inside" }] }
+    ] },
+    "numbers": { "name": "constant.numeric.kolay", "match": "\\b[0-9][0-9_]*(\\.[0-9][0-9_]*)?([eE][+-]?[0-9]+)?\\b" },
+    "definitions": { "patterns": [
+      { "match": "\\b(fn)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)", "captures": { "1": { "name": "keyword.declaration.function.kolay storage.type.function.kolay" }, "2": { "name": "entity.name.function.kolay" } } },
+      { "match": "\\b(struct|enum|trait)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)", "captures": { "1": { "name": "keyword.declaration.type.kolay storage.type.kolay" }, "2": { "name": "entity.name.type.kolay" } } },
+      { "match": "\\b(import)\\s+([\\p{L}\\p{N}_.]+)", "captures": { "1": { "name": "keyword.control.import.kolay" }, "2": { "name": "entity.name.namespace.kolay" } } },
+      { "match": "\\b(extern)(?=\\s*\")", "name": "keyword.other.kolay" },
+      { "match": "(?<=\")\\s+(link)\\b(?=\\s*\")", "captures": { "1": { "name": "keyword.other.kolay" } } }
+    ] },
+    "keywords": { "patterns": [
+      { "name": "keyword.control.kolay", "match": "(?<!\\.)\\b(if|else|for|in|while|match|return|fail|break|continue|or|spawn)\\b" },
+      { "name": "storage.modifier.kolay", "match": "(?<!\\.)\\b(mut|take|pub|unsafe|export)\\b" },
+      { "name": "storage.type.kolay", "match": "(?<!\\.)\\b(let|const|fn|test)\\b" },
+      { "name": "constant.language.kolay", "match": "(?<!\\.)\\b(true|false|none|some|ok|err)\\b" },
+      { "name": "variable.language.self.kolay", "match": "\\b(self|Self)\\b" }
+    ] },
+    "types": { "patterns": [
+      { "name": "support.type.primitive.kolay", "match": "\\b(int|float|bool|byte|str|void|i8|i16|i32|i64|u8|u16|u32|f32)\\b(?!\\s*\\()" },
+      { "name": "entity.name.type.kolay", "match": "\\b\\p{Lu}[\\p{L}\\p{N}_]*\\p{Ll}[\\p{L}\\p{N}_]*\\b|\\b\\p{Lu}\\b" },
+      { "name": "variable.other.constant.kolay", "match": "\\b\\p{Lu}[\\p{Lu}\\p{N}_]+\\b" }
+    ] },
+    "calls": { "patterns": [
+      { "name": "support.function.builtin.kolay", "match": "(?<!\\.)\\b(print|input|int|float|byte|stop|assert)\\b(?=\\s*\\()" },
+      { "name": "support.class.kolay", "match": "(?<!\\.)\\b(base64|browser|bytes|cli|console|crypto|csv|date|env|fs|gzip|hash|html|http|json|jwt|log|mail|math|net|path|process|random|re|sqlite|stats|time|toml|url|uuid|ws|xml|yaml|zip)\\b(?=\\.)" },
+      { "name": "entity.name.function.kolay", "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()" }
+    ] },
+    "names": { "name": "variable.other.kolay", "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b" },
+    "operators": { "patterns": [
+      { "name": "storage.type.function.arrow.kolay", "match": "=>|->" },
+      { "name": "keyword.operator.kolay", "match": "\\.\\.=?|&&|\\|\\||[=!<>]=|[-+*/]=|[-+*/%=<>!?|]" }
+    ] }
+  }
+}

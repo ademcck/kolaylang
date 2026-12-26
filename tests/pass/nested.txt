@@ -1,0 +1,15 @@
+Node(value: 1, next: Node(value: 2, next: none))
+true
+2
+3
+Expr.add(a: Expr.num(v: 1), b: Expr.num(v: 2))
+1
+3
+4
+5
+8
+9
+{"value":5,"left":{"value":3,"left":{"value":1,"left":null,"right":null},"right":{"value":4,"left":null,"right":null}},"right":{"value":8,"left":null,"right":{"value":9,"left":null,"right":null}}}
+true
+A(b: B(a: A(b: none, n: 4), s: "x"), n: 0)
+299999

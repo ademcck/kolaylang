@@ -1,0 +1,13 @@
+http.serve(80, req => 5)? // E0212
+http.serve(80, req => "a") // E0205
+http.gett("a") // E0200
+let r = http.get("a")?
+print(r.boddy) // E0200
+http.__http_send("a") // E0200
+print(__http_request()) // E0200
+fn f<T: Reply>(x: T) => print(x) // E0200
+let mut seen = [1]
+http.serve(80, req => {
+    seen.push(1) // E0201
+    return "a"
+})?

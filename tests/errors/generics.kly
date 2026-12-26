@@ -1,0 +1,29 @@
+trait Named {
+    fn name(self) -> str
+}
+struct A: Named { x: int }  // E0212
+struct B: Named {
+    x: int
+    fn name(mut self) -> str => "b"  // E0212
+}
+struct C {
+    x: int
+}
+fn hello<T: Named>(x: T) -> str => x.name()
+print(hello(C(x: 1)))  // E0212
+print(hello(5))  // E0212
+fn f(x: Ord) { }  // E0202
+fn g<T>(x: T) -> T => x  // E0302
+fn h<T>(a: T, b: T) -> bool => a > b  // E0202
+fn i<T>(a: T) -> T => a + a  // E0202
+fn j<T>(x: T) => x.foo()  // E0200
+fn k<T: Missing>(x: T) => print(x)  // E0200
+fn l<T>() -> List<T> => []
+let z = l()  // E0202
+struct Box<T> { v: T }
+let b: Box = Box(v: 1)  // E0202
+let c: Box<int, int> = Box(v: 1)  // E0202
+let d: Box<str> = Box(v: 1)  // E0202
+fn grow<T>(x: T) { grow([x]) }  // E0302
+fn grow2<T>(x: T, n: int) { if n > 0 { grow2([x.clone()], n - 1) } }
+fn dup<T, T>(x: T) => print(x)  // E0206

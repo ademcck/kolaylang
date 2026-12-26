@@ -1,0 +1,41 @@
+/// Keeps a list of books in a small database.
+enum Command {
+    /// Adds a book
+    add(book: Book)
+    /// Shows the books, the newest first
+    list(filter: Filter)
+    /// Reads books from a csv file with the columns title, author and year
+    load(from: From)
+}
+struct Book {
+    title: str
+    /// Who wrote it
+    author: str = "unknown"
+    year: int?
+}
+struct Filter {
+    /// Only titles with this word
+    word: str = ""
+}
+struct From { file: str }
+
+let db = sqlite.open("books.db")?
+db.run("create table if not exists books (title text, author text, year int)")?
+
+let command: Command = cli.parse()
+match command {
+    Command.add(book) => db.insert("books", book)?
+    Command.load(from) => {
+        let books: List<Book> = csv.parse(fs.read(from.file)?)?
+        for b in books {
+            db.insert("books", b)?
+        }
+        print("{books.len()} books added")
+    }
+    Command.list(filter) => {
+        let books: List<Book> = db.query("select * from books where title like {"%{filter.word}%"} order by year desc")?
+        for b in books {
+            print("{b.title.pad_right(30)} {b.author.pad_right(20)} {b.year or 0}")
+        }
+    }
+}

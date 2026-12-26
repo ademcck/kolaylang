@@ -1,0 +1,17 @@
+hello
+ğüş
+error: PYTHON failed with code 3: broken
+error: PYTHON failed with code 4
+error: cannot run no-such-program: program not found
+error: cannot run PYTHON: folder no-such-folder does not exist
+error: the program name is empty
+true
+true
+5 warning 2 false
+true
+out of time
+out of time
+6
+["10", "20", "30"]
+on screen
+true

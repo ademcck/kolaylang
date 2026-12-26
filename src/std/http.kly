@@ -1,0 +1,148 @@
+// The language's own 'http' library: the client that asks for pages and the server that answers. It needs no import.
+
+/// A request received by the server
+pub struct Request {
+    method: str
+    path: str
+    params: Map<str, str>
+    headers: Map<str, str>
+    body: str
+    /// The body as it came, if it is not text
+    data: List<byte>
+
+    /// A value after '?' in the address.
+    fn query(self, name: str) -> str? => self.params.get(name)
+    fn header(self, name: str) -> str? => self.headers.get(name.to_lower())
+    /// The bytes of the body, text or not.
+    fn bytes(self) -> List<byte> => if self.data.is_empty() { self.body.to_bytes() } else { self.data.clone() }
+    /// The text fields of a form sent by a page.
+    fn form(self) -> Map<str, str> => __http_form(self.header("content-type") or "", self.bytes())
+    /// The files sent with a form, by the name of their field.
+    fn files(self) -> Map<str, File> => file_map(__http_form_files(self.header("content-type") or "", self.bytes()))
+    /// The cookies the browser sent.
+    fn cookies(self) -> Map<str, str> => __http_cookies(self.header("cookie") or "")
+    /// Compares the path with a pattern and gives the values in it: req.route("/users/:id") is ["id": "5"] for /users/5, and none if it does not fit.
+    fn route(self, pattern: str) -> Map<str, str>? {
+        let want = pattern.strip("/").split("/")
+        let have = self.path.strip("/").split("/")
+        if want.len() != have.len() { return none }
+        let mut out: Map<str, str> = [:]
+        for i, part in want {
+            if part.starts_with(":") { out[part.slice(1)] = have[i] } else if part != have[i] { return none }
+        }
+        return out
+    }
+}
+
+/// The response to a request: a downloaded page or what a server sends
+pub struct Response {
+    body: str = ""
+    status: int = 200
+    headers: Map<str, str> = [:]
+    /// The body as it came, if it is not text, for example a picture
+    data: List<byte> = []
+    /// The address the page came from, after following redirects
+    url: str = ""
+
+    fn header(self, name: str) -> str? => self.headers.get(name.to_lower())
+    fn is_ok(self) -> bool => self.status >= 200 && self.status < 300
+    /// Fails if the status is an error such as 404: http.get(url)?.check()?.body
+    fn check(self) -> Response! {
+        if self.status >= 400 { fail "{self.url}: the site answered {self.status} {__http_reason(self.status)}" }
+        return self.clone()
+    }
+    /// The bytes of the body, text or not.
+    fn bytes(self) -> List<byte> => if self.data.is_empty() { self.body.to_bytes() } else { self.data.clone() }
+    /// The same response that also stores a cookie in the browser. Without 'days' it lasts until the browser is closed.
+    fn with_cookie(self, name: str, value: str, days: int = 0, secure: bool = false) -> Response {
+        let mut out = self.clone()
+        let line = __http_cookie(name, value, days, secure)
+        out.headers["Set-Cookie"] = if out.headers.contains("Set-Cookie") { "{out.headers["Set-Cookie"]}\n{line}" } else { line }
+        return out
+    }
+}
+
+/// A file that is sent with a form
+pub struct File {
+    name: str
+    data: List<byte>
+    /// Such as "image/png". If it is empty it is found from the name.
+    kind: str = ""
+}
+fn file_map(list: List<(str, File)>) -> Map<str, File> {
+    let mut out: Map<str, File> = [:]
+    for name, file in list.to_map(x => x.0) { out[name] = file.1.clone() }
+    return out
+}
+fn file_list(files: Map<str, File>) -> List<(str, File)> => files.to_list()
+
+/// Remembers cookies between requests, and sends the same headers with all of them
+pub struct Session {
+    agent: Native
+    headers: Map<str, str>
+    base: str
+
+    /// Asks for a page.
+    fn get(self, url: str, params: Map<str, str> = [:], headers: Map<str, str> = [:], timeout: float = 30.0) -> Response! => self.send("GET", url, params: params, headers: headers, timeout: timeout)
+    /// Sends data: a text, a form or json.
+    fn post(self, url: str, body: str = "", form: Map<str, str> = [:], json: str = "", files: Map<str, File> = [:], headers: Map<str, str> = [:], timeout: float = 30.0) -> Response! => self.send("POST", url, body: body, form: form, json: json, files: files, headers: headers, timeout: timeout)
+    /// Makes any kind of request.
+    fn send(self, method: str, url: str, body: str = "", headers: Map<str, str> = [:], params: Map<str, str> = [:], form: Map<str, str> = [:], json: str = "", data: List<byte> = [], files: Map<str, File> = [:], timeout: float = 30.0, redirects: int = 10, retries: int = 0) -> Response! {
+        let mut all = self.headers.clone()
+        all.merge(headers)
+        return __http_send(self.agent, (method, "{self.base}{url}", all, params), (body, json, form, data, file_list(files)), (timeout, redirects, retries))
+    }
+    /// The cookies collected so far.
+    fn cookies(self) -> Map<str, str> => __http_jar(self.agent)
+}
+/// Starts a session: let site = http.session(headers: ["Authorization": "Bearer {key}"], base: "https://api.example.com")
+/// 'proxy' is the computer to go through, such as "http://host:8080" or "socks5://host:1080"; without it the settings of the system count, and "none" goes directly.
+/// 'trust' replaces the known certificates by the ones in this PEM text, for servers with a certificate of their own: trust: fs.read("company.pem")?
+/// 'certificate' is the PEM text with your own certificate and private key, for servers that ask who you are.
+pub fn session(headers: Map<str, str> = [:], base: str = "", proxy: str = "", trust: str = "", certificate: str = "") -> Session => Session(agent: __http_agent(proxy, trust, certificate), headers: headers.clone(), base: base)
+
+/// Asks for a page. The response also comes for errors such as 404, look at its status or use check().
+pub fn get(url: str, headers: Map<str, str> = [:], params: Map<str, str> = [:], timeout: float = 30.0) -> Response! => send("GET", url, headers: headers, params: params, timeout: timeout)
+/// Sends data: http.post(url, "text"), http.post(url, form: ["name": "Ada"]) or http.post(url, json: json.stringify(user)).
+pub fn post(url: str, body: str = "", headers: Map<str, str> = [:], form: Map<str, str> = [:], json: str = "", files: Map<str, File> = [:], timeout: float = 30.0) -> Response! => send("POST", url, body, headers, form: form, json: json, files: files, timeout: timeout)
+/// Replaces what is at the address.
+pub fn put(url: str, body: str = "", headers: Map<str, str> = [:], json: str = "", timeout: float = 30.0) -> Response! => send("PUT", url, body, headers, json: json, timeout: timeout)
+/// Changes a part of what is at the address.
+pub fn patch(url: str, body: str = "", headers: Map<str, str> = [:], json: str = "", timeout: float = 30.0) -> Response! => send("PATCH", url, body, headers, json: json, timeout: timeout)
+/// Deletes what is at the address.
+pub fn delete(url: str, headers: Map<str, str> = [:], timeout: float = 30.0) -> Response! => send("DELETE", url, headers: headers, timeout: timeout)
+/// Makes any kind of request. 'params' go after '?' in the address, 'retries' tries again when the site is busy or cannot be reached.
+pub fn send(method: str, url: str, body: str = "", headers: Map<str, str> = [:], params: Map<str, str> = [:], form: Map<str, str> = [:], json: str = "", data: List<byte> = [], files: Map<str, File> = [:], timeout: float = 30.0, redirects: int = 10, retries: int = 0) -> Response! => __http_send(none, (method, url, headers, params), (body, json, form, data, file_list(files)), (timeout, redirects, retries))
+/// Downloads to a file without holding it all in memory, and gives its size. 'timeout' is for the whole download, 0 means no limit.
+pub fn download(url: str, path: str, headers: Map<str, str> = [:], timeout: float = 0.0) -> int! => __http_download(url, path, headers, timeout)
+/// Gives the lines of the response one by one as they arrive, for services that answer slowly piece by piece.
+pub fn stream(url: str, each: fn(str), method: str = "GET", body: str = "", headers: Map<str, str> = [:], json: str = "", timeout: float = 300.0) -> Response! {
+    let (reader, response) = open(url, method, body, headers, json, timeout)?
+    while let line = __http_line(reader)? { each(line) }
+    return response
+}
+fn open(url: str, method: str, body: str, headers: Map<str, str>, json: str, timeout: float) -> (Native, Response)! => __http_open((method, url, headers), body, json, timeout)
+
+/// The header for a site that asks for a user name and password: http.get(url, http.basic_auth("ada", "secret"))
+pub fn basic_auth(user: str, password: str) -> Map<str, str> => ["Authorization": __http_basic(user, password)]
+
+/// A page as the answer of the server.
+pub fn html(body: str, status: int = 200) -> Response => Response(body: body, status: status, headers: ["Content-Type": "text/html; charset=utf-8"])
+/// Json as the answer of the server.
+pub fn json(body: str, status: int = 200) -> Response => Response(body: body, status: status, headers: ["Content-Type": "application/json"])
+/// Sends the browser to another address.
+pub fn redirect(url: str) -> Response => Response(status: 303, headers: ["Location": url])
+/// Bytes as the answer of the server: http.bytes(picture, "image/png")
+pub fn bytes(data: List<byte>, kind: str = "application/octet-stream") -> Response => Response(data: data.clone(), headers: ["Content-Type": kind])
+/// Answers with a file from a folder: http.files("public", req.path). What is outside the folder is never sent.
+pub fn files(dir: str, path: str) -> Response => __http_static(dir, path)
+
+/// Makes text from users safe to show inside html.
+pub fn escape(text: str) -> str => text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
+
+/// Opens the port and calls 'handler' for each request. Requests are handled at the same time.
+/// With 'certificate' the pages are encrypted (https). It is the PEM text with the certificate followed by its private key, usually from a file: fs.read("site.pem")?
+pub fn serve<R: Reply>(port: int, take handler: fn(Request) -> R, host: str = "127.0.0.1", certificate: str = "") -> void! {
+    let answer: fn() = () => __http_answer(__reply(handler(__http_request())))
+    __http_serve(host, port, certificate, answer)?
+}

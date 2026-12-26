@@ -1,0 +1,42 @@
+fn keep(f: fn(int) -> int) -> fn(int) -> int => f  // E0302
+fn keep2(f: fn(int) -> int) -> List<fn(int) -> int> => [f]  // E0302
+fn keep3(f: fn(int) -> int) -> fn(int) -> int => x => f(x)  // E0302
+fn id<T>(x: T) -> T => x.clone()
+fn keep4(f: fn(int) -> int) -> fn(int) -> int => id(f)  // E0302
+fn keep5(f: fn(int) -> int) -> fn(int) -> int => f.clone()  // E0302
+let mut n = 0
+let inc: fn() = () => n += 1  // E0201
+let dbl = x => x * 2  // E0202
+let g: fn(int) -> int = (a, b) => a  // E0203
+let h: fn(int) -> int = x => "a"  // E0202
+fn run(f: fn()) => f()
+let mut xs = [1, 2]
+fn two(mut a: List<int>, f: fn()) { f() }
+two(mut xs, () => xs.push(3))  // E0303
+two(mut xs, () => print(xs.len()))  // E0303
+fn rd(a: List<int>, f: fn()) { f() }
+rd(xs, () => xs.push(3))  // E0303
+fn tk(take a: List<int>, f: fn()) { f() }
+tk(xs, () => print(xs.len()))  // E0303
+let ys = [[1], [2]]
+let mut yy = ys.clone()
+fn bump(mut a: List<int>, all: List<List<int>>) { a = [] }
+for mut y in yy { bump(mut y, yy) }  // E0303
+for mut y in yy {
+    for q in yy {
+        y = []  // E0303
+        print(q)
+    }
+}
+for y in ys { run(() => yy.push([1])) }
+for y in yy { run(() => yy.push([1])) }  // E0303
+let t = (1, 2)
+print(t.2)  // E0200
+let (a, b, c) = t  // E0202
+let (p, q) = 5  // E0202
+print(run == run)  // E0202
+let cap = ys
+let lf: fn() -> int = () => ys.len()
+print(cap)
+fn two2(f: fn(), g: fn()) => f()
+two2(() => n += 1, () => print(n))  // E0303

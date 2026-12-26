@@ -1,0 +1,69 @@
+// Generic types, traits and functions across files
+import library.common
+
+struct Square: common.Shape {
+    side: float
+    fn area(self) -> float => self.side * self.side
+}
+struct Circle: common.Shape {
+    r: float
+    fn area(self) -> float => self.r * self.r * 3.0
+    fn describe(self) -> str => "circle"
+}
+
+let s = Square(side: 2.0)
+print(s.describe())
+print(Circle(r: 1.0).describe())
+print(common.total([Square(side: 1.0), Square(side: 3.0)]))
+let p = common.Pair(first: "a", second: [1, 2])
+print(p.flip())
+let q: common.Pair<int, str> = common.Pair(first: 1, second: "x")
+print(q.flip().first)
+fn inc(x: int) -> int => x + 1
+print(common.twice(inc, 5))
+print(common.twice(x => x * x, 3))
+
+// Values whose elements are moved
+fn group<T, K: Key>(take xs: List<T>, key: fn(T) -> K) -> Map<K, List<T>> {
+    let mut out: Map<K, List<T>> = [:]
+    for x in xs {
+        let k = key(x)
+        if !out.contains(k) { out[k] = [] }
+        out[k].push(x.clone())
+    }
+    return out
+}
+for k, v in group([[1], [2, 3], [4]], l => l.len()) { print("{k}: {v}") }
+
+enum Json2 {
+    num(n: int)
+    list(items: List<Json2>)
+    pair(p: (str, List<int>))
+}
+fn depth(j: Json2) -> int => match j {
+    Json2.num(_) => 0
+    Json2.list(l) => 1 + (l.map(depth).max() or 0)
+    Json2.pair((name, xs)) => name.len() + xs.len()
+}
+print(depth(Json2.list([Json2.num(1), Json2.pair(("ab", [1, 2, 3]))])))
+let (name, mut list) = ("x", [3, 1])
+list.sort()
+print("{name} {list}")
+fn split(take p: (List<int>, str)) -> List<int> {
+    let (l, _) = p
+    return l
+}
+print(split(([7], "z")))
+let fs: List<(str, fn(int) -> int)> = [("two", x => x * 2), ("inc", inc)]
+for (n, f) in fs { print("{n} {f(10)}") }
+let best = fs.map((n, f) => f(3)).max()
+print(best)
+let maybe: (fn(int) -> int)? = none
+print((maybe or inc)(1))
+fn memo() -> fn() -> List<int> {
+    let data = [1, 2, 3]
+    return () => data.clone()
+}
+let get = memo()
+let get2 = get
+print(get().len() + get2().len())

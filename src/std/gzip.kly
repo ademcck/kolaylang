@@ -1,0 +1,6 @@
+// The language's own 'gzip' library: makes data smaller. For archives with several files see 'zip'. It needs no import.
+
+/// Makes the data smaller.
+pub fn compress(data: List<byte>) -> List<byte> => __gzip_compress(data)
+/// The original of compressed data. 'limit' is the largest size accepted, because a few bytes can hide gigabytes.
+pub fn decompress(data: List<byte>, limit: int = 1000000000) -> List<byte>! => __gzip_decompress(data, limit)

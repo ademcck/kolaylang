@@ -1,0 +1,37 @@
+// Grade averages: Map, enum, match, json and a second file together
+import grading
+
+struct Student { name: str, grades: List<int> = [] }
+
+let text = """
+[
+  \{"name": "Ada", "grades": [90, 85, 100]},
+  \{"name": "Bob", "grades": [40, 55]},
+  \{"name": "Cleo"}
+]
+"""
+let students: List<Student> = json.parse(text)?
+
+let mut counts: Map<str, int> = [:]
+for i, s in students {
+    let result = grading.evaluate(s.grades)
+    match result {
+        grading.Result.passed(average) => print("{i + 1}. {s.name} passed with an average of {average}")
+        grading.Result.failed(average) => print("{i + 1}. {s.name} failed with an average of {average}")
+        grading.Result.missing => print("{i + 1}. {s.name} has no grades")
+    }
+    let label = result.label()
+    counts[label] = (counts.get(label) or 0) + 1
+}
+for label, n in counts { print("{label}: {n}") }
+print(json.stringify(counts))
+
+test "average" {
+    assert(grading.evaluate([50, 100]) == grading.Result.passed(75))
+    assert(grading.evaluate([]) == grading.Result.missing)
+}
+test "json comes back the same" {
+    let s = Student(name: "Ada", grades: [1, 2])
+    let copy: Student = json.parse(json.stringify(s))?
+    assert(copy == s)
+}

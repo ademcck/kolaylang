@@ -1,0 +1,30 @@
+0: Shape.circle(radius: 2.0) 12.0
+1: Shape.rect(w: 1.0, h: 1.0) 1.0
+2: Shape.empty 0.0
+true
+true
+3
+n = 1
+n = 2
+error: minus: -5
+big 42
+error: cannot convert "abc" to int
+n = 0
+["x1", "y2"]
+["ada3"]
+[]
+minus zero plus
+small 1 7 missing never
+one1
+two
+found n5
+Box(msg: Msg.files(names: ["one1", "two"]), note: "n5")
+2 1
+Shape.circle(radius: 1.0)
+first1 none
+one left
+2.0
+two
+failed
++1
+none

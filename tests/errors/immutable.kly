@@ -1,0 +1,27 @@
+let x = 10
+x = 20  // E0201
+x += 1  // E0201
+let l = [1]
+l.push(2)  // E0201
+l[0] = 5  // E0201
+fn f(a: List<int>) {
+    a.push(1)  // E0201
+}
+fn g(mut a: List<int>) => a.push(1)
+g(mut l)  // E0201
+let mut m = [1]
+g(m)  // E0203
+struct S {
+    n: int
+    fn inc(mut self) => self.n += 1
+    fn bad(self) => self.n += 1  // E0201
+}
+let s = S(n: 1)
+s.inc()  // E0201
+s.n = 2  // E0201
+const C = 1
+C = 2  // E0201
+for i in m {
+    i += 1  // E0201
+}
+[1].push(2)  // E0201

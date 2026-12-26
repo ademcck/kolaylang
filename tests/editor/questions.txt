@@ -1,0 +1,226 @@
+=== errors
+let x = 5
+x = 6
+print(y)
+---
+2:1-2:2 E0201 'x' cannot be changed
+help: add 'mut' where it is defined
+3:7-3:8 E0200 'y' is not defined
+=== errors
+print("okay")
+---
+
+=== errors
+let text = "😀ş" + 1
+---
+1:12-1:21 E0202 strings are not joined with '+'
+help: put the values inside a string: "{a}{b}"
+=== fix
+let x = 5
+§x = 6
+---
+Replace x with mut x 1:5-1:6
+=== complete
+let mut items = [1, 2]
+items.pu§
+---
+all any average chunks clear clone contains count counts extend filter find first flat_map fold get group_by index_of insert is_empty join last len map max max_by min min_by parallel_map partition pop position push remove remove_if reverse reversed skip slice sort sort_by sorted sorted_by sum swap take to_hex to_map to_set to_text unique zip
+=== complete
+let name = "ada"
+if name.§
+print(1)
+---
+byte_len capitalize center chars clone code contains count_of ends_with equals_ignore_case index_of is_blank is_digits is_empty is_letters last_index_of len lines pad_left pad_right remove_prefix remove_suffix repeat replace replace_first reversed slice split split_once starts_with strip title to_bytes to_float to_int to_lower to_upper trim trim_end trim_start words
+=== complete
+struct User {
+    name: str
+    age: int = 3
+    /// Greets someone
+    fn hello(self, to: str) -> str => "hi {to}"
+    fn guest() -> User => User(name: "a")
+}
+let user = User(name: "Ada")
+print("{user.§}")
+---
+age name hello clone
+=== complete
+struct User { name: str }
+let users = [User(name: "Ada")]
+print(users.map(u => u.§))
+---
+name clone
+=== complete
+enum State { start, run(speed: int) }
+let s = State.§
+---
+run start
+=== complete
+enum State { start, run(speed: int) }
+let s = State.start
+match s {
+    §
+}
+---
+State.run State.start
+=== complete
+struct User { name: str, age: int }
+let u = User(§)
+---
+age: name:
+=== complete
+fn area(w: int, h: int) -> int => w * h
+fn main2(size: int) {
+    let mut total = 0
+    for i in 0..size {
+        §
+    }
+}
+---
+i size total area main2 Channel Ptr Shared assert base64 browser byte bytes cli console crypto csv date env float fs gzip hash html http input int json jwt log mail math net path print process random re sqlite stats stop time toml url uuid ws xml yaml zip
+=== complete
+math.§
+---
+acos asin atan atan2 cbrt choose cos cosh degrees e exp factorial gcd hypot infinity is_close is_prime lcm log max min pi radians sin sinh sqrt tan tanh tau
+=== complete
+http.§
+---
+File Request Response Session basic_auth bytes delete download escape files get html json patch post put redirect send serve session stream
+=== complete
+fn f(x: §) { }
+---
+Channel List Map Ptr Set Shared Task bool byte float int str void
+=== complete
+let t = "some thing.§ write"
+---
+
+=== complete
+let t = 1 // items.§
+---
+
+=== complete
+let total = Shared(0)
+total.§
+---
+clone get set with
+=== complete
+let ages = ["Ada": 3]
+for a in ages.§
+---
+all any clear clone contains count filter get is_empty keys len map merge remove sorted_by to_list values
+=== hover
+/// Adds two numbers
+/// and returns the sum
+fn add(a: int, b: int = 1) -> int => a + b
+print(ad§d(1))
+---
+```kolay
+fn add(a: int, b: int = 1) -> int
+```
+Adds two numbers
+and returns the sum
+=== hover
+fn unus§ed(a: int) -> int => a
+---
+```kolay
+fn unused(a: int) -> int => a
+```
+=== hover
+let mut items = [1.5]
+items.pu§sh(2.0)
+---
+```kolay
+List.push(value: T)
+```
+Adds to the end.
+=== hover
+struct User { name: str }
+let us§er = User(name: "a")
+---
+```kolay
+user: User
+```
+=== hover
+struct User { name: str }
+let user = Us§er(name: "a")
+---
+```kolay
+struct User {
+    name: str
+}
+```
+=== hover
+let n = [1, 2].map(x => x§ * 2)
+print(n)
+---
+```kolay
+x: int
+```
+=== hover
+print(http.g§et("a")?.status)
+---
+```kolay
+fn get(url: str, headers: Map<str, str> = [:], params: Map<str, str> = [:], timeout: float = 30.0) -> Response!
+```
+Asks for a page. The response also comes for errors such as 404, look at its status or use check().
+=== hover
+let r = "a,b".spl§it(",")
+print(r)
+---
+```kolay
+str.split(by: str) -> List<str>
+```
+Splits at the given text.
+=== definition
+fn first(n: int) -> int => n
+print(fir§st(1))
+---
+1:4-1:9
+=== definition
+import helper
+print(helper.twi§ce(2))
+---
+helper.kly 2:8-2:13
+=== definition
+struct P { x: int }
+fn f(p: P§) -> int => p.x
+---
+1:8-1:9
+=== definition
+struct P { x: int }
+fn f(p: P) -> int => p.x§
+---
+1:12-1:13
+=== references
+let mut a§ = 1
+a += 2
+print("{a}")
+fn a2(a: int) -> int => a
+---
+1:9-1:10 2:1-2:2 3:9-3:10
+=== signature
+fn add(a: int, b: int = 1) -> int => a + b
+print(add(1, §))
+---
+fn add(a: int, b: int = 1) -> int [1/2]
+=== signature
+let mut x = [1]
+x.insert(§
+---
+List.insert(index: int, value: T) [0/2]
+=== symbols
+struct A { x: int
+    fn f(self) { } }
+enum B { c, d }
+fn g() { }
+test "t" { }
+---
+A(x f) B(c d) g() test t()
+=== format
+fn f( a:int )=>a
+---
+fn f(a: int) => a
+=== errors
+import broken
+print(broken.x())
+---
+1:8-1:14 E0202 'broken.kly' has an error on line 1: expected int, found str

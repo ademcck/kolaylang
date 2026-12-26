@@ -1,0 +1,13 @@
+// The language's own 'bytes' library: reads and writes the numbers inside binary data. It needs no import.
+// Bytes themselves are a List<byte>, see also text.to_bytes(), data.to_text() and data.to_hex().
+
+/// The bytes written as "48656c6c6f". Spaces are skipped.
+pub fn from_hex(text: str) -> List<byte>! => __bytes_from_hex(text)
+/// A number as 1 to 8 bytes, the smallest part first. With 'big' the largest part comes first.
+pub fn from_int(n: int, size: int = 8, big: bool = false) -> List<byte> => __bytes_from_int(n, size, big)
+/// The number in 'size' bytes that start at this position. Without 'signed' it is never negative.
+pub fn to_int(data: List<byte>, at: int = 0, size: int = 8, big: bool = false, signed: bool = false) -> int! => __bytes_to_int(data, at, size, big, signed)
+/// A float as 8 bytes, or 4 with less precision.
+pub fn from_float(x: float, size: int = 8, big: bool = false) -> List<byte> => __bytes_from_float(x, size, big)
+/// The float in 8 or 4 bytes that start at this position.
+pub fn to_float(data: List<byte>, at: int = 0, size: int = 8, big: bool = false) -> float! => __bytes_to_float(data, at, size, big)

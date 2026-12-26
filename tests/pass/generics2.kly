@@ -1,0 +1,60 @@
+struct Stack<T> {
+    items: List<T> = []
+    fn new() -> Stack<T> => Stack(items: [])
+    fn push(mut self, take x: T) => self.items.push(x)
+    fn pop(mut self) -> T? => self.items.pop()
+    fn len(self) -> int => self.items.len()
+    fn each(self, f: fn(T)) { for x in self.items { f(x) } }
+    fn map<U>(self, f: fn(T) -> U) -> Stack<U> => Stack(items: self.items.map(x => f(x)))
+}
+let mut s: Stack<str> = Stack.new()
+s.push("a")
+s.push("bb")
+print(s.len())
+s.each(x => print("- {x}"))
+let mut joined = ""
+s.each(x => joined = "{joined}{x}")
+print(joined)
+let t = s.map(x => x.len())
+print(t)
+print(s.pop())
+print(json.stringify(t))
+let u: Stack<int> = json.parse("\{\"items\":[1,2]\}")?
+print(u)
+let v: Stack<float> = json.parse("\{\}")?
+print(v)
+let mut fnst: Stack<fn(int) -> int> = Stack()
+fnst.push(x => x + 1)
+if let f = fnst.pop() { print(f(1)) }
+let pp: List<(str, int)> = json.parse("[[\"a\",1],[\"b\",2]]")?
+print(pp)
+print(json.stringify(pp))
+fn nest(n: int, f: fn(int) -> int) -> int => if n == 0 { f(0) } else { nest(n - 1, x => f(x) + 1) }
+print(nest(1000, x => x))
+let mut grid = [[1, 2], [3, 4]]
+fn each_cell(mut g: List<List<int>>, f: fn(int, int) -> int) {
+    for i, mut row in g { for j, mut c in row { c = f(i, j) } }
+}
+let mut calls = 0
+each_cell(mut grid, (i, j) => {
+    calls += 1
+    return i * 10 + j
+})
+print("{grid} {calls}")
+fn outer(f: fn(int)) { for i in 0..3 { f(i) } }
+let mut words: List<str> = []
+let mut cnt = 0
+outer(i => {
+    outer(j => {
+        words.push("{i}{j}")
+        cnt += 1
+    })
+    if i == 1 { words = [] }
+})
+print("{words} {cnt}")
+fn pick<T>(c: bool, take a: T, take b: T) -> T => if c { a } else { b }
+print(pick(true, [1], [2]))
+print(pick(false, (1, "a"), (2, "b")))
+let ff = pick(true, x => x + 1, triple)
+fn triple(x: int) -> int => x * 3
+print(ff(3))

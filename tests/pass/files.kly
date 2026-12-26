@@ -1,0 +1,22 @@
+import library.shape
+import library.tools
+
+struct Point { z: str }
+fn helper() -> str => "mine"
+
+let p = shape.make(4)
+print(p)
+print(p.show())
+print(shape.Point(x: 200).show())
+print(tools.far(shape.Point(x: 200)))
+print(shape.ORIGIN)
+print(tools.LIMIT)
+print("{helper()} / {tools.name()}")
+print(Point(z: "local"))
+let ps: List<shape.Point> = [shape.make(1, extra: 2)]
+print(ps.map(p => p.show()).join(" "))
+print([1].map(n => tools.LIMIT + n).sum())
+match shape.Side.right(3) {
+    shape.Side.left => print("left")
+    shape.Side.right(n) => print("right {n}")
+}

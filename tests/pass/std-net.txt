@@ -1,0 +1,12 @@
+got one
+got two
+error: nothing came in time
+127.0.0.1
+void
+error: 127.0.0.1:1: the connection was refused
+false
+true
+hey true
+error: nothing came in time
+error: mail: "bob" is not a valid address
+error: mail: the sender is missing

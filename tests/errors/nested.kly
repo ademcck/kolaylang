@@ -1,0 +1,27 @@
+enum E {
+    n(v: int)
+    a(x: E, y: E)
+}
+struct T { l: T? = none, v: str = "" }
+fn eat(take e: E) -> int => 1
+fn borrowed(e: E) -> int => match e {
+    E.a(x, _) => eat(x)  // E0302
+    _ => 0
+}
+fn a(mut t: T) {
+    if let mut l = t.l {
+        t.l = none  // E0303
+        l.v = "x"
+    }
+}
+fn b(mut t: T) {
+    if let mut l = t.l { let q = l }  // E0302
+}
+fn c(t: T) {
+    if let mut l = t.l { l.v = "" }  // E0201
+}
+fn d(mut t: T) {
+    if let l = t.l { l.v = "" }  // E0201
+}
+let y = if 1 > 2 { 3 } else { print("a") }  // E0202
+let w = if 1 > 2 { let k = 1 } else { 3 }  // E0202

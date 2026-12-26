@@ -1,0 +1,61 @@
+fn double(n: int) -> int => n * 2
+fn area(width: float, height: float = 1.0) -> float => width * height
+fn fact(n: int) -> int {
+    if n <= 1 {
+        return 1
+    }
+    return n * fact(n - 1)
+}
+const LIMIT = 10
+fn over(n: int) -> bool => n > LIMIT
+
+print(double(4))
+print(area(3.0))
+print(area(3, height: 2.5))
+print(area(height: 2.0, width: 4.0))
+print(fact(20))
+print(7 / 2)
+print(-7 / 2)
+print(-7 % 3)
+print(7.5 % 2.0)
+print(1 + 2 * 3 - 4)
+print((1 + 2) * 3)
+print(over(11) && !over(3))
+print(over(3) || 2 * 3 == 6)
+let half: float = 1 / 2
+print(half)
+print(2 * half)
+print(float(3) / 2.0)
+print(int(3.99))
+print(int(-3.99))
+print(-9223372036854775808)
+print(9_223_372_036_854_775_807)
+print(0xff)
+print(1e3)
+print(math.sqrt(2.0))
+print(math.pi > 3.14)
+let label = if half > 0.4 { "many" } else { "few" }
+print(label)
+let long = 1 +
+    2 +
+    3
+print(long)
+for i in 0..3 {
+    print(i)
+}
+for i in 1..=3 {
+    if i == 2 {
+        continue
+    }
+    print("i {i}")
+}
+let mut n = 0
+while true {
+    n += 1
+    if n > 5 {
+        break
+    }
+}
+print(n)
+print((0..5).map(x => x * x).sum())
+print((1..=100).filter(x => x % 3 == 0).count())

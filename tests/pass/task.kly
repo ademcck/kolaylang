@@ -1,0 +1,96 @@
+struct Page { name: str, words: List<str> }
+
+fn slow_sum(n: int) -> int {
+    let mut total = 0
+    for i in 0..n { total += i }
+    return total
+}
+fn load(name: str) -> Page! {
+    if name.is_empty() { fail "empty name" }
+    return Page(name: name, words: name.split(" ").map(w => "{w}!"))
+}
+fn show(items: List<str>, sep: str) -> str => items.join(sep)
+fn half(x: float) -> float => x / 2
+fn sum_all<T: Num>(items: List<T>) -> int => items.len()
+
+let task = spawn slow_sum(1_000_000)
+print("working")
+print(task.wait())
+print(task.wait())
+
+let tasks = [1, 2, 3].map(n => spawn slow_sum(n * 10))
+print(tasks.map(t => t.wait()))
+
+let page = spawn load("one two three")
+print(page.wait()?.words)
+print(spawn load(""))
+match (spawn load("")).wait() {
+    ok(p) => print(p)
+    err(e) => print("error: {e}")
+}
+
+let words = ["a{1}", "b{2}", "c{3}"]
+let joined = spawn show(words.clone(), "-{task.wait()}-")
+print(joined.wait())
+print((spawn half(3)).wait())
+print((spawn sum_all([1, 2])).wait())
+
+// Counting at the same time
+let count = Shared(0)
+let names: Shared<Map<str, int>> = Shared([:])
+for i in 0..8 {
+    spawn {
+        for k in 0..1000 {
+            count.with(mut n => n += 1)
+            names.with(mut m => m["x{k % 5}"] = k + i * 0)
+        }
+    }
+}
+while count.get() < 8000 { time.sleep(0.001) }
+print(count.get())
+print(names.with(m => m.len()))
+print(names.get().values().sum())
+count.set(5)
+print(count.with(n => n * 2))
+let popped = Shared(["x", "y{1}"])
+let last = popped.with(mut l => l.pop())
+print(last or "missing")
+print(popped.get())
+print(popped.with(mut l => {
+    l.push("z{2}")
+    return l.clone()
+}))
+
+// Channel
+let jobs: Channel<str> = Channel()
+let done: Channel<int> = Channel()
+let worker = spawn {
+    for j in jobs { done.send(j.len()) }
+    done.close()
+}
+for w in ["one", "two{1}", "on{22}"] { jobs.send(w) }
+jobs.close()
+let mut total = 0
+for n in done { total += n }
+worker.wait()
+print("total {total}")
+print(done.receive() == none)
+
+// parallel_map
+let base = "base{1}"
+print([1, 2, 3, 4].parallel_map(x => "{base}:{x * x}"))
+print((0..50).map(x => x).parallel_map(slow_sum).sum())
+print(words.parallel_map(w => w.len()))
+[1, 2].parallel_map(x => count.with(mut n => n += x))
+print(count.get())
+let empty: List<int> = []
+print(empty.parallel_map(x => x + 1))
+
+print("istanbul ılık".to_upper("tr"),)
+print("ISPARTA İZMİR".to_lower("tr"))
+print("kivi".to_upper())
+let r = random.int(1, 6)
+print(r >= 1 && r <= 6)
+let f = random.float()
+print(f >= 0.0 && f < 1.0)
+print(time.now() > 1700000000.0)

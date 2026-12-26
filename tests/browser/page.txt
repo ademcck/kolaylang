@@ -1,0 +1,17 @@
+Tea shop
+["green ğ|new|2|2026-12-26", "end"]
+done
+found
+Enter13
+x
+next.html
+[["1", "2"]]
+[1,{"a":2}]
+error: in the page: ReferenceError: nope is not defined
+false
+Next http://127.0.0.1:48311/next.html ["a": "1"]
+Tea shop
+Second page, Tea shop
+true true
+error: "#nope" did not appear in 0.3 seconds
+echo hey

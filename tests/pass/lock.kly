@@ -1,0 +1,24 @@
+fn g(x: int) -> int! { if x > 1 { fail "many" }
+    return x }
+fn f(s: Shared<List<str>>, n: int) -> int! {
+    s.with(mut v => v = ["{g(n)?}"])
+    return 1
+}
+fn h(s: Shared<List<str>>) -> int {
+    return s.with(v => g(5) or return v.len() + 10)
+}
+fn k(s: Shared<int>) -> int {
+    for i in 0..5 { s.with(v => match v { 2 => return 7, _ => none_of(i) }) }
+    return 0
+}
+fn none_of(i: int) {}
+let s = Shared(["a{1}"])
+print(f(s, 5))
+print(s.get())
+print(f(s, 1))
+print(s.get())
+print(h(s))
+print(k(Shared(2)))
+print(k(Shared(3)))
+s.set([])
+print(s.with(v => v.is_empty()))

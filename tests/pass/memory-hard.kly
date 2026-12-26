@@ -1,0 +1,93 @@
+struct Box { items: List<str>, note: str? }
+fn make(n: int) -> Box! {
+    let mut items: List<str> = []
+    for i in 0..n {
+        let t = "item {i}"
+        if i == 4 {
+            let extra = ["{t}"]
+            fail "too many: {extra[0]}"
+        }
+        items.push(t)
+    }
+    return Box(items: items, note: if n > 2 { "many {n}" } else { none })
+}
+fn try_make(n: int) -> int! {
+    let a = make(n)?
+    let b = make(n + 1)?
+    return a.items.len() + b.items.len()
+}
+fn first_long(l: List<str>) -> str? {
+    for x in l {
+        let y = "{x}!"
+        if y.len() > 7 {
+            return y
+        }
+    }
+    return none
+}
+fn grow(mut b: Box, take more: List<str>) -> bool! {
+    for m in more {
+        if m == "stop" {
+            fail "stopped"
+        }
+        b.items.push(m)
+    }
+    return true
+}
+print(try_make(2))
+print(try_make(3))
+print(try_make(4))
+let mut b = make(3)?
+print(b)
+print(first_long(b.items))
+print(first_long(["a", "abcdefgh"]))
+print(grow(mut b, ["x", "stop", "z"]))
+print(b.items)
+b.items = ["new {b.items.len()}"]
+b.note = none
+print(b)
+b = make(1)?
+print(b)
+let mut hold: List<Box> = []
+for i in 0..3 {
+    let x = make(i) or Box(items: ["spare"], note: none)
+    if i == 1 {
+        continue
+    }
+    hold.push(x)
+}
+print(hold.len())
+print(hold.map(h => h.items.len()).sum())
+print(hold.pop() or Box(items: [], note: none))
+let gone = hold.remove(0)
+print(gone.items.is_empty())
+let parts = "a b c".split(" ").map(p => {
+    let q = "{p}{p}"
+    if p == "b" {
+        return q
+    }
+    return "-{q}"
+})
+print(parts)
+print("k1 k2 k3".split(" ").map(p => "{p}!").find(p => p.contains("2")))
+print("k1 k2 k3".split(" ").map(p => "{p}!").any(p => p.contains("2")))
+let mut s = "first"
+let t = s
+s = "{s} {t}"
+print("{s} / {t}")
+let pick = if s.len() > 3 { s } else { t }
+print(pick)
+fn id(take x: str) -> str => x
+print(id(id("same {t}")))
+let mut acc: List<List<str>> = []
+for line in "a,b\nc,d".lines() {
+    acc.push(line.split(","))
+}
+print(acc)
+let nested: List<int>? = [1, 2]
+if let n = nested {
+    print(n.len())
+}
+let mut opt: str? = "full {t}"
+opt = "new {t}"
+print(opt)

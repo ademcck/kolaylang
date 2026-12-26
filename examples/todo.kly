@@ -1,0 +1,2 @@
+// Prints how many lines of notes.txt contain "TODO"
+print(fs.read("notes.txt")?.lines().count(line => line.contains("TODO")))

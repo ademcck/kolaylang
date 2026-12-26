@@ -1,0 +1,15 @@
+let page = html.parse(r"""<html><head><title>Shop &amp; co</title><base href="https://x.com/shop/"></head><body><div class="item" data-id="7"><h2>Tea</h2><p>Price: <b>3</b> €</p><a href="tea?x=1#top">more</a><a href="/b">b</a></div>
+<div class="item"><h2>Coffee</h2><script>var x</script></div><table><tr><th>A<th>B<tr><td>1<td>2</table>""")
+for i in page.select("div.item") { print("{i.first("h2")?.text()} | {i.text()} | {i.attr("data-id")} | {i.attrs()}") }
+print(page.first("title")?.text())
+print(page.links())
+print(page.first("table")?.table())
+let b = page.first("b")?
+print("{b.parent()?.name()} {b.closest("div")?.attr("class")} {b.html()} {b.parent()?.html(inside: true)} {page.select(".none").len()} {b.fits("p b")}")
+print("{page.first("h2")?.next()?.name()} {page.first("p")?.previous()?.text()} {page.first(".item")?.children().map(c => c.name())}")
+let feed = xml.parse(r"""<?xml version="1.0"?><rss xmlns:media="http://m"><channel><item id="1"><title>One &lt;1&gt;</title><media:thumb url="u"/></item><item id="2"><title><![CDATA[Two]]></title></item></channel></rss>""")?
+for i in feed.select("item") { print("{i.attr("id")} {i.first("title")?.text()} {i.select("media|thumb").map(t => t.attr("url"))}") }
+print(feed.first("item")?.html())
+print(xml.parse("<a><b></a>"))
+print(html.escape("<a href='x'>"))
+print(html.to_text("<p>Hi <i>the</i>re</p><p>you</p>"))

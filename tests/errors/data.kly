@@ -1,0 +1,17 @@
+struct User { name: str, id: int }
+let db = sqlite.open(":memory:")?
+let name = "x"
+db.run(name)? // E0217
+db.run("select '{name}'")? // E0217
+db.run("a {name}".to_upper())? // E0217
+let a: int = db.query("select 1")? // E0202
+let b: int = db.one("select 1")?
+let c: int = toml.parse("a = 1")? // E0202
+print(csv.stringify([1, 2])) // E0202
+let d = csv.parse("a") // E0202
+let e: List<User> = csv.parse("a", ";")?
+print(yaml.read("a")) // E0200
+print(json.value(1).size()) // E0200
+let bad: Map<int, str> = yaml.parse("a: 1")? // E0202
+let json = "a"
+print(json.stringify(1)) // E0200

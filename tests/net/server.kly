@@ -1,0 +1,41 @@
+struct Note { id: int, text: str }
+
+let notes: Shared<List<Note>> = Shared([])
+
+fn page(notes: List<Note>) -> str {
+    let rows = notes.map(n => "<li>{http.escape(n.text)}</li>").join("")
+    return "<ul>{rows}</ul>"
+}
+
+http.serve(18473, req => {
+    return match (req.method, req.path) {
+        ("GET", "/") => http.html(page(notes.get()))
+        ("POST", "/notes") => {
+            let id = notes.with(mut l => {
+                l.push(Note(id: l.len() + 1, text: req.body))
+                return l.len()
+            })
+            return http.json(json.stringify(id), status: 201)
+        }
+        ("GET", "/hello") => http.Response(body: "Hello {req.query("name") or "guest"}")
+        ("GET", "/crash") => http.Response(body: "{[1][notes.get().len() + 5]}")
+        ("GET", "/head") => http.Response(body: req.header("X-Test") or "missing", headers: ["X-A": "b", "X-Method": req.method])
+        ("GET", "/evil") => http.Response(headers: ["X-A": req.query("v") or ""])
+        ("POST", "/form") => {
+            let files = req.files()
+            let names = files.map((name, f) => "{name}={f.name}/{f.kind}/{f.data}")
+            return http.Response(body: "{req.form()} {names} {req.cookies()}")
+        }
+        ("POST", "/json") => http.json("{req.header("Content-Type") or "?"} {req.body}")
+        ("POST", "/bytes") => http.bytes(req.bytes(), "image/png")
+        ("GET", "/login") => http.Response(body: "in").with_cookie("user", "Ada B", days: 1).with_cookie("b", "2")
+        ("GET", "/me") => http.Response(body: "{req.cookies()} {req.header("X-Key") or "-"} {req.params}")
+        ("GET", "/turn") => http.redirect("/me")
+        ("GET", "/latin") => http.Response(data: [231, 97], headers: ["Content-Type": "text/html; charset=iso-8859-9"])
+        ("GET", "/lines") => http.Response(body: "one\ntwo\n")
+        ("GET", "/files/data.txt") => http.files("files", "data.txt")
+        ("GET", "/files/up") => http.files("files", "../server.kly")
+        ("GET", "/users/7/notes") => http.Response(body: "{req.route("/users/:id/notes")} {req.route("/users/:id")}")
+        _ => http.Response(status: 404, body: "missing: {req.path}")
+    }
+})?

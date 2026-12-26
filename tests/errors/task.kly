@@ -1,0 +1,23 @@
+fn total(items: List<int>) -> int => items.sum()
+fn add(mut items: List<int>, x: int) { items.push(x) }
+fn save(x: int) -> int! {
+    if x > 2 { fail "big" }
+    return x
+}
+fn apply(items: List<int>, f: fn(int) -> int) -> List<int> => items.parallel_map(x => f(x)) // E0302
+fn later(f: fn() -> int) -> Task<int> => spawn f() // E0302
+
+let mut items = [1, 2, 3]
+let a = spawn total(items)
+print(a.wait())
+
+let mut other = [1, 2]
+let b = spawn add(mut other, 5) // E0303
+let c = spawn { other.push(3) } // E0201
+let mut n = 0
+let d = other.parallel_map(x => { // E0303
+    n += x
+    return x
+})
+spawn save(1) // E0205
+save(1) // E0205

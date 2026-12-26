@@ -1,0 +1,36 @@
+let d = date.new(2026, 12, 26, 19, 30, zone: "Europe/Istanbul")?
+print(d.format())
+print(d.iso())
+print(d.to_zone("America/New_York")?.format("%d.%m.%Y %H:%M"))
+print(d.add(days: 10, hours: -1).iso())
+print(date.new(2026, 1, 31, zone: "UTC")?.add(months: 1).format("%Y-%m-%d"))
+print("{d.weekday()} {d.week()} {d.day_of_year()} {d.days_in_month()} {d.format("%A %B")}")
+print(d.start_of("week").iso())
+print(d.unix())
+let other = date.parse("2027-01-01", zone: "Europe/Istanbul")?
+print("{d.is_before(other)} {d.days_until(other)} {d.seconds_until(other)}")
+print(date.parse("2026-12-26T19:30:00Z")?.iso())
+print(date.parse("2026-12-26T19:30:00+05:30")?.iso())
+print(date.parse("Sat, 26 Dec 2026 19:30:00 +0300", zone: "UTC")?.iso())
+print(date.parse("26/12/2026", "%d/%m/%Y", "UTC")?.iso())
+print(match date.parse("soon") { ok(_) => "a date", err(e) => e })
+print(match date.new(2026, 2, 30) { ok(_) => "a date", err(e) => e })
+print(match date.now().to_zone("Mars") { ok(_) => "a zone", err(e) => e })
+print(date.from_unix(0.0, "UTC").iso())
+print(date.duration(3725.0))
+print(date.utc().year >= 2026)
+
+let text = "Ada 36, Bób 41"
+print(re.find(r"\d+", text)?.text)
+for m in re.find_all(r"(?<name>\w+) (?<age>\d+)", text) { print("{m.names["name"]} {m.names["age"]} {m.start}-{m.end} {m.groups}") }
+print(re.matches(r"^\w+$", "one two"))
+print(re.replace(r"(\w+) (\d+)", text, "$2 $1"))
+print(re.replace_with(r"\d+", text, m => "<{m.text.len()}>"))
+print(re.split(r",\s*", "a, b,c"))
+print("inside a text: {re.find(r"\d{2}", text)?.start}")
+print(match re.check("(") { ok(_) => "fine", err(e) => e })
+print(re.matches(re.escape("a.b"), "axb"))
+print(r"C:\new\{x}")
+print(r"""
+two "quoted" \lines
+{here}""")

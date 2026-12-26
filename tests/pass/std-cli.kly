@@ -1,0 +1,47 @@
+enum Mode { fast, best_quality }
+/// Resizes pictures.
+struct Args {
+    /// The picture to read
+    input: str
+    more: List<str> = []
+    /// New width
+    width: int = 800
+    /// How much work to do
+    mode: Mode = Mode.fast
+    /// Tells more
+    verbose: bool = false
+    /// Another name for the result
+    output: str?
+    color: bool = true
+}
+struct Add { text: str, tag: List<str> = [] }
+/// Keeps notes.
+enum Command {
+    /// Adds a note
+    add(args: Add)
+    /// Shows all notes
+    list
+}
+struct Git { quiet: bool = false, command: Command }
+
+fn main_args(list: List<str>) -> Args! => cli.parse_from(list)
+fn command(list: List<str>) -> Command! => cli.parse_from(list)
+fn git(list: List<str>) -> Git! => cli.parse_from(list)
+fn show(line: str) => print(match main_args(line.words()) { ok(a) => "{a}", err(e) => "error: {e}" })
+
+show("a.png")
+show("a.png --width 20 -v --mode best-quality -o=b.png --no-color --more x -m y")
+show("-w20 -- -a.png")
+show("a.png -w x")
+show("a.png --widht 3")
+show("a.png --mode slow")
+show("a.png b.png")
+show("")
+show("a.png --width")
+show("--help")
+print(command(["add", "milk", "--tag", "home", "-t", "shop"])?)
+print(command(["list"])?)
+print(match command(["ad"]) { ok(_) => "", err(e) => e })
+print(match command([]) { ok(_) => "", err(e) => e })
+print(match command(["add", "-h"]) { ok(_) => "", err(e) => e })
+print(git(["-q", "add", "x"])?)

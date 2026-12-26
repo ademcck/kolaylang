@@ -1,0 +1,117 @@
+// enum definitions, every form of match, ownership
+enum Shape {
+    circle(radius: float)
+    rect(w: float, h: float)
+    empty
+
+    fn area(self) -> float => match self {
+        Shape.circle(r) => 3.0 * r * r
+        Shape.rect(w, h) => w * h
+        Shape.empty => 0
+    }
+    fn unit() -> Shape => Shape.rect(w: 1, h: 1)
+    fn grow(mut self) => match self {
+        Shape.circle(r) => self = Shape.circle(r * 2.0)
+        _ => {}
+    }
+}
+enum Tree { leaf, node(name: str, kids: List<Tree>) }
+enum Msg { text(from: str, body: str), files(names: List<str>), quit }
+struct Box { msg: Msg, note: str? }
+
+const LIMIT = 10
+
+fn depth(t: Tree) -> int => match t {
+    Tree.leaf => 0
+    Tree.node(_, kids) => 1 + (kids.map(k => depth(k)).max() or 0)
+}
+fn parse(s: str) -> int! => match s {
+    "one" => 1
+    "two" | "pair" => 2
+    x if x.starts_with("-") => fail "minus: {x}"
+    "" => return 0
+    _ => s.to_int()?
+}
+fn names(take m: Msg) -> List<str> => match take_it(m) {
+    Msg.files(n) => n
+    Msg.text(from, _) => [from]
+    Msg.quit => []
+}
+fn take_it(take m: Msg) -> Msg => m
+fn sign(n: int) -> str {
+    match n {
+        0 => return "zero"
+        x if x < 0 => return "minus"
+        _ => return "plus"
+    }
+}
+fn both(a: bool, o: int?) -> str => match o {
+    some(1 | 2) if a => "small"
+    some(n) => "{n}"
+    none => if a { "missing" } else { "never" }
+}
+
+let shapes = [Shape.circle(2.0), Shape.unit(), Shape.empty]
+for i, s in shapes { print("{i}: {s} {s.area()}") }
+let mut g = Shape.circle(1.0)
+g.grow()
+print(g == Shape.circle(2.0))
+print(g != Shape.empty)
+print(depth(Tree.node("a", [Tree.leaf, Tree.node("b", [Tree.node("c", [])])])))
+for w in ["one", "two", "-5", "42", "abc", ""] {
+    match parse(w) {
+        ok(n) if n > LIMIT => print("big {n}")
+        ok(n) => print("n = {n}")
+        err(e) => print("error: {e}")
+    }
+}
+print(names(Msg.files(["x{1}", "y{2}"])))
+print(names(Msg.text(from: "ada{3}", body: "hi{4}")))
+print(names(Msg.quit))
+print([-3, 0, 3].map(n => sign(n)).join(" "))
+print("{both(true, 1)} {both(false, 1)} {both(true, 7)} {both(true, none)} {both(false, none)}")
+
+// Looking at a variable does not use it up.
+let b = Box(msg: Msg.files(["one{1}", "two"]), note: "n{5}")
+match b.msg {
+    Msg.files(f) => { for x in f { print(x) } }
+    Msg.text(_, _) | Msg.quit => print("no")
+}
+match b.note { some("n5") => print("found n5"), _ => print("missing") }
+print(b)
+
+// match, break and continue inside a loop
+let mut queue = [Msg.text("a{1}", "b{2}"), Msg.quit, Msg.files([])]
+let mut seen = 0
+while let m = queue.pop() {
+    seen += 1
+    match m {
+        Msg.files(_) => continue
+        Msg.quit => break
+        Msg.text(f, _) => print(f)
+    }
+    print("not reached")
+}
+print("{seen} {queue.len()}")
+// While looking at a copyable value, the variable itself can change.
+let mut state = Shape.empty
+match state {
+    Shape.empty => { state = Shape.circle(1.0) }
+    _ => {}
+}
+print(state)
+let mut o: str? = "first{1}"
+if let s = o {
+    o = none
+    print("{s} {o}")
+}
+let label = match 7 % 3 { 0 => "nothing left", 1 => "one left", _ => "two left" }
+print(label)
+let f: float = match label.len() { 3 => 1, _ => 2 }
+print(f)
+print(match f { 2 => "two", -0.5 => "minus", _ => "other" })
+let r: int! = "x".to_int()
+print(match r { ok(v) => "{v}", err(_) => "failed" })
+let nested = [some_of(1), some_of(-1)]
+fn some_of(n: int) -> str? => if n > 0 { "+{n}" } else { none }
+for x in nested { print(match x { none => "none", some(t) => t }) }

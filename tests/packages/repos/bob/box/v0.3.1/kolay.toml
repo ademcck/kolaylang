@@ -1,0 +1,4 @@
+name = "box"
+
+[packages]
+paint = "alice/kolay-color@v1.1.0"

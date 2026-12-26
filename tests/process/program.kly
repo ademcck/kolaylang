@@ -1,0 +1,42 @@
+let py = env.args()[0]
+fn code(py: str, text: str) -> str! => process.run(py, ["-c", text])
+
+print(code(py, "print('hello')"))
+print(code(py, "import sys; sys.stdout.buffer.write('ğüş'.encode())"))
+print(code(py, "import sys; sys.stderr.write('broken\\n'); sys.exit(3)"))
+print(code(py, "import sys; sys.exit(4)"))
+print(process.run("no-such-program"))
+print(process.run(py, dir: "no-such-folder"))
+print(process.run(""))
+
+// Values do not go through a shell, they arrive as they are
+let args = ["-c", "import sys; print(sys.argv[1:])", "a b", "\"quote\" & echo x", "; ls", "%PATH%", ""]
+print(process.run(py, args)?.contains("& echo x"))
+print(process.run(py, args)?.contains("%PATH%"))
+
+let o = process.output(py, ["-c", "import sys; t = sys.stdin.read(); print(len(t)); sys.stderr.write('warning'); sys.exit(2)"], input: "12345")?
+print("{o.text.trim()} {o.errors} {o.code} {o.is_ok()}")
+
+// A lot of data both ways: no side gets stuck waiting for the other
+let mut big = "naïve "
+for i in 0..18 {
+    big = "{big}{big}"
+}
+let echo = "import sys; b = sys.stdin.buffer.read(); sys.stderr.buffer.write(b); sys.stdout.buffer.write(b)"
+let all = process.output(py, ["-c", echo], input: big)?
+print(all.text == big && all.errors == big)
+
+print(process.run(py, ["-c", "import time; time.sleep(30)"], timeout: 0.5) or "out of time")
+let child = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'import time; time.sleep(30)'])"
+print(process.run(py, ["-c", child], timeout: 1.0) or "out of time")
+print(process.run(py, ["-c", "print(5)"], timeout: 30.0)?.to_int()? + 1)
+
+print([1, 2, 3].parallel_map(n => process.run(py, ["-c", "print({n} * 10)"]) or "missing"))
+
+process.show(py, ["-c", "print('on screen')"])?
+match process.show(py, ["-c", "import sys; sys.exit(9)"]) {
+    ok(_) => print("impossible")
+    err(e) => print(e.contains("failed with code 9"))
+}
+process.exit(7)
+print("not reached")

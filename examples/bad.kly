@@ -1,0 +1,12 @@
+// Wrong on purpose. The compiler finds all three errors without running the program.
+let mut count = 0
+for i in 0..3 {
+    cuont += i
+}
+
+let limit = 10
+limit = 20
+
+let price = 2.5
+let amount = 3
+print(price * amount)

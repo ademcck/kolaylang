@@ -1,0 +1,43 @@
+Args(input: "a.png", more: [], width: 800, mode: Mode.fast, verbose: false, output: none, color: true)
+Args(input: "a.png", more: ["x", "y"], width: 20, mode: Mode.best_quality, verbose: true, output: "b.png", color: false)
+Args(input: "-a.png", more: [], width: 20, mode: Mode.fast, verbose: false, output: none, color: true)
+error: --width must be a whole number, got "x"
+error: there is no option --widht, did you mean --width?
+error: --mode must be one of: fast, best-quality, got "slow"
+error: "b.png" is one argument too many
+error: INPUT is missing
+error: --width needs a value
+error: Usage: std-cli INPUT [options]
+
+Arguments:
+  INPUT  The picture to read
+
+Options:
+  -m, --more text
+  -w, --width int               New width (default: 800)
+      --mode fast|best-quality  How much work to do (default: fast)
+  -v, --verbose                 Tells more
+  -o, --output text             Another name for the result
+      --no-color
+  -h, --help                    Shows this text
+Command.add(args: Add(text: "milk", tag: ["home", "shop"]))
+Command.list
+there is no command ad, did you mean add?
+Usage: std-cli COMMAND [options]
+
+Commands:
+  add   Adds a note
+  list  Shows all notes
+
+Help for one command: std-cli COMMAND --help
+Adds a note
+
+Usage: std-cli add TEXT [options]
+
+Arguments:
+  TEXT
+
+Options:
+  -t, --tag text
+  -h, --help      Shows this text
+Git(quiet: true, command: Command.add(args: Add(text: "x", tag: [])))

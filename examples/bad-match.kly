@@ -1,0 +1,8 @@
+// Wrong on purpose: 'match' forgets a case and the compiler catches it
+enum Light { red, yellow, green }
+
+let light = Light.yellow
+match light {
+    Light.red => print("stop")
+    Light.green => print("go")
+}

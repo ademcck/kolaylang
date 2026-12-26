@@ -1,0 +1,18 @@
+// The language's own 'zip' library: archives that hold files and folders. It needs no import.
+
+/// A file in an archive
+pub struct Entry {
+    name: str
+    size: int
+    compressed: int
+    is_dir: bool
+}
+
+/// Makes an archive from files and folders: zip.create("photos.zip", ["photos", "notes.txt"])
+pub fn create(path: str, items: List<str>) -> void! => __zip_create(path, items)
+/// What is in the archive.
+pub fn list(path: str) -> List<Entry>! => __zip_list(path)
+/// Opens the archive into a folder. A file that would land outside the folder is refused.
+pub fn extract(path: str, to: str) -> int! => __zip_extract(path, to)
+/// The bytes of one file in the archive.
+pub fn read(path: str, name: str) -> List<byte>! => __zip_read(path, name)

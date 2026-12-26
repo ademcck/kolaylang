@@ -1,0 +1,3 @@
+// program stopped: this Shared is already open
+let x = Shared(1)
+x.with(mut v => { x.set(5) })

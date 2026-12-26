@@ -1,0 +1,57 @@
+enum Msg { files(names: List<str>), quit }
+fn eat(take l: List<str>) => print(l.len())
+fn look(m: Msg) => match m {
+    Msg.files(n) => eat(n)  // E0302
+    Msg.quit => {}
+}
+let m = Msg.files(["a"])
+let mut q = [Msg.quit]
+for x in q {
+    match x { Msg.quit => q.push(Msg.quit), _ => {} }  // E0303
+}
+let mut k = Msg.files([])
+match k {
+    Msg.files(n) => { k = Msg.quit }  // E0303
+    _ => {}
+}
+let t = match m { Msg.files(n) => n, _ => [] }
+fn give(take m: Msg) -> Msg => m
+match give(m) {
+    Msg.files(n) => {
+        eat(n)
+    }
+    _ => {}
+}
+print(1)
+let l = ["a"]
+let mm = ["x": l]
+print(l.len())
+print(mm.get("x"))  // E0302
+eat(mm["x"])  // E0302
+let mut d = ["x": 1]
+for a, b in d { d["y"] = 2 }  // E0303
+for a, b in d { d.remove(a) }  // E0303
+for mut a in d { }  // E0202
+let e = [:]  // E0202
+let z = ["a": 1, "a": 2]  // E0206
+let y = [1.5: 1]  // E0202
+let c = ["a": 1, "b": "x"]  // E0202
+print(d[1])  // E0202
+d.push(1)  // E0200
+let u: Map<float, int> = [:]  // E0202
+let g: Map<int> = [:]  // E0202
+let h = d.filter((a, b, c) => b > 1)  // E0203
+let i = d.map((a, b, c) => a)  // E0203
+let j = json.parse("1")?  // E0202
+let n: int = json.parse("1")  // E0202
+let r: Map<int, int> = json.parse("1")?  // E0202
+print(json.stringify([1: 2]))  // E0202
+let f = d
+f["x"] = 1  // E0201
+print(["a": 1].remove("a"))  // E0201
+let o: List<int>? = [1]
+if let w = o { let zz = w }
+for x in [m.clone()] { if let _ = 1 { } }  // E0202
+let bag = [Msg.quit]
+match bag[0] { Msg.files(n) => eat(n), _ => {} }  // E0302
+json.read("x")  // E0200

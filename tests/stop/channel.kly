@@ -1,0 +1,4 @@
+// program stopped: a value was sent to a closed channel
+let x: Channel<int> = Channel()
+x.close()
+x.send(1)

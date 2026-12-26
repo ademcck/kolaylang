@@ -1,0 +1,150 @@
+// Methods of 'List' that are written in the language.
+
+/// The first 'count' items.
+pub fn take<T>(list: List<T>, count: int) -> List<T> => part(list, 0, count)
+/// Everything after the first 'count' items.
+pub fn skip<T>(list: List<T>, count: int) -> List<T> => part(list, count, list.len())
+/// The items from one position to another, 'to' not included. A negative position counts from the end.
+pub fn slice<T>(list: List<T>, from: int, to: int? = none) -> List<T> => part(list, place(from, list.len()), place(to or list.len(), list.len()))
+
+fn place(at: int, len: int) -> int => if at < 0 { at + len } else { at }
+fn part<T>(list: List<T>, from: int, to: int) -> List<T> {
+    let mut out: List<T> = []
+    let start = if from < 0 { 0 } else { from }
+    let end = if to > list.len() { list.len() } else { to }
+    for i in start..end { out.push(list[i].clone()) }
+    return out
+}
+
+/// Adds all items of another list to the end.
+pub fn extend<T>(mut list: List<T>, items: List<T>) {
+    for x in items { list.push(x.clone()) }
+}
+/// Removes every item that matches.
+pub fn remove_if<T>(mut list: List<T>, f: fn(T) -> bool) {
+    let mut kept: List<T> = []
+    for x in list { if !f(x) { kept.push(x.clone()) } }
+    list = kept
+}
+
+/// Sorts the list itself by a value taken from each item: users.sort_by(u => u.age)
+pub fn sort_by<T, K: Ord>(mut list: List<T>, f: fn(T) -> K, down: bool = false) {
+    let mut keys: List<K> = []
+    for x in list { keys.push(f(x)) }
+    let order: List<int> = __order(keys, down)
+    __arrange(list, order)
+}
+/// A copy sorted by a value taken from each item: users.sorted_by(u => u.age, down: true)
+pub fn sorted_by<T, K: Ord>(list: List<T>, f: fn(T) -> K, down: bool = false) -> List<T> {
+    let mut out = list.clone()
+    out.sort_by(f, down)
+    return out
+}
+/// A copy in the opposite order.
+pub fn reversed<T>(list: List<T>) -> List<T> {
+    let mut out = list.clone()
+    out.reverse()
+    return out
+}
+
+/// The position of the first equal item, or none.
+pub fn index_of<T>(list: List<T>, value: T) -> int? {
+    for i, x in list { if x == value { return i } }
+    return none
+}
+/// The position of the first item that matches, or none.
+pub fn position<T>(list: List<T>, f: fn(T) -> bool) -> int? {
+    for i, x in list { if f(x) { return i } }
+    return none
+}
+/// The item that gives the smallest value: users.min_by(u => u.age)
+pub fn min_by<T, K: Ord>(list: List<T>, f: fn(T) -> K) -> T? => best(list, f, false)
+/// The item that gives the largest value: users.max_by(u => u.age)
+pub fn max_by<T, K: Ord>(list: List<T>, f: fn(T) -> K) -> T? => best(list, f, true)
+
+fn best<T, K: Ord>(list: List<T>, f: fn(T) -> K, largest: bool) -> T? {
+    if list.is_empty() { return none }
+    let mut at = 0
+    let mut top = f(list[0])
+    for i in 1..list.len() {
+        let x = f(list[i])
+        if (largest && x > top) || (!largest && x < top) {
+            at = i
+            top = x
+        }
+    }
+    return list[at].clone()
+}
+
+/// Each item once, in the order they first appear.
+pub fn unique<K: Key>(list: List<K>) -> List<K> {
+    let seen: Set<K> = Set(list)
+    return seen.to_list()
+}
+/// The items as a Set, each one once.
+pub fn to_set<K: Key>(list: List<K>) -> Set<K> => Set(list)
+/// How many times each item appears: ["a", "b", "a"].counts() is ["a": 2, "b": 1].
+pub fn counts<K: Key>(list: List<K>) -> Map<K, int> {
+    let mut out: Map<K, int> = [:]
+    for x in list {
+        if out.contains(x) { out[x] += 1 } else { out[x.clone()] = 1 }
+    }
+    return out
+}
+/// Puts items with the same key together: words.group_by(w => w.len())
+pub fn group_by<T, K: Key>(list: List<T>, f: fn(T) -> K) -> Map<K, List<T>> {
+    let mut out: Map<K, List<T>> = [:]
+    for x in list {
+        let key = f(x)
+        if !out.contains(key) { out[key.clone()] = [] }
+        out[key].push(x.clone())
+    }
+    return out
+}
+/// Makes a Map in which every item can be found by its key: users.to_map(u => u.name)
+pub fn to_map<T, K: Key>(list: List<T>, f: fn(T) -> K) -> Map<K, T> {
+    let mut out: Map<K, T> = [:]
+    for x in list { out[f(x)] = x.clone() }
+    return out
+}
+/// The matching items and the others: let (even, odd) = numbers.partition(n => n % 2 == 0)
+pub fn partition<T>(list: List<T>, f: fn(T) -> bool) -> (List<T>, List<T>) {
+    let mut yes: List<T> = []
+    let mut no: List<T> = []
+    for x in list { if f(x) { yes.push(x.clone()) } else { no.push(x.clone()) } }
+    return (yes, no)
+}
+
+/// Splits into lists of 'size' items, the last one can be shorter.
+pub fn chunks<T>(list: List<T>, size: int) -> List<List<T>> {
+    if size < 1 { stop("chunks: the size must be at least 1") }
+    let mut out: List<List<T>> = []
+    let mut i = 0
+    while i < list.len() {
+        out.push(part(list, i, i + size))
+        i += size
+    }
+    return out
+}
+/// Pairs the items of two lists, as many as the shorter one has.
+pub fn zip<T, U>(list: List<T>, other: List<U>) -> List<(T, U)> {
+    let mut out: List<(T, U)> = []
+    for i, x in list { if i < other.len() { out.push((x.clone(), other[i].clone())) } }
+    return out
+}
+/// Turns each item into a list and joins the lists.
+pub fn flat_map<T, U>(list: List<T>, f: fn(T) -> List<U>) -> List<U> {
+    let mut out: List<U> = []
+    for x in list { for y in f(x) { out.push(y.clone()) } }
+    return out
+}
+/// The average of the numbers. An empty list gives 0.
+pub fn average<T: Num>(list: List<T>) -> float {
+    let mut sum = 0.0
+    for x in list { sum += float(x) }
+    return if list.is_empty() { 0.0 } else { sum / float(list.len()) }
+}
+/// Bytes to text. Fails if they are not valid UTF-8.
+pub fn to_text(list: List<byte>) -> str! => __bytes_text(list)
+/// Bytes as text such as "48656c6c6f".
+pub fn to_hex(list: List<byte>) -> str => __bytes_hex(list)

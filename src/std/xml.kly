@@ -1,0 +1,7 @@
+// The language's own 'xml' library: reads xml such as feeds, maps and office files. It needs no import.
+// Elements are the same as in 'html': select, first, text, attr and the others. A name with a prefix is written "media|title".
+
+/// Reads xml: for item in xml.parse(text)?.select("channel > item") { print(item.first("title")?.text()) }
+pub fn parse(text: str) -> html.Element! => html.Element(page: __xml_parse(text)?, id: 0)
+/// Makes a text safe to put between tags or into an attribute.
+pub fn escape(text: str) -> str => __html_escape(text)

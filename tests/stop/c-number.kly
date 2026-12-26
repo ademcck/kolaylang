@@ -1,0 +1,3 @@
+// 5000000000 does not fit the type C expects
+extern "C" { fn toupper(x: i32) -> i32 }
+print(unsafe { toupper(5_000_000_000) })

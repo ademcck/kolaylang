@@ -1,0 +1,18 @@
+Hello Ada
+woof 3
+9
+pear
+1.5
+none
+7
+Box(v: 7)
+5
+0
+2
+Tree.node(left: [Tree.leaf, Tree.node(left: [], value: 2)], value: 1)
+6
+4.0
+["<1>", "<2>", "<3>"]
+[1, 2] 3
+[1: 1, 2: 2]
+["odd": 2, "even": 2]

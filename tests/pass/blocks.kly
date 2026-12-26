@@ -1,0 +1,124 @@
+// values from blocks of several lines, chained conditions, 'if let mut', errors out of map
+struct Tree<T> { value: T, left: Tree<T>? = none, right: Tree<T>? = none }
+fn add(mut t: Tree<int>, v: int) {
+    if v < t.value {
+        if let mut l = t.left { add(mut l, v) } else { t.left = Tree(value: v) }
+    } else if let mut r = t.right { add(mut r, v) } else { t.right = Tree(value: v) }
+}
+fn walk(t: Tree<int>, mut out: List<int>) {
+    if let l = t.left { walk(l, mut out) }
+    out.push(t.value)
+    if let r = t.right { walk(r, mut out) }
+}
+let mut t = Tree(value: 50)
+for i in 0..200 { add(mut t, i * 37 % 101) }
+let mut out: List<int> = []
+walk(t, mut out)
+print("{out.len()} {out[0]} {out[100]} {out[199]}")
+let mut n: int? = 4
+if let mut x = n { x += 1 }
+print(n)
+if let x = n && x > 4 && let y = [7].get(0) && y > x { print("yes {x} {y}") } else { print("no") }
+if n != none && let x = n { print(x) }
+let mut k = 0
+let xs = ["1", "2", "x", "4"]
+while k < 9 && let v = xs.get(k) { print(v)
+    k += 1 }
+let mut o: Tree<str>? = none
+match o { none => { o = Tree(value: "hi") } _ => print("?") }
+print(o)
+let s = if k > 1 {
+    let q = k * 2
+    "big {q}"
+} else if k == 1 { "one" } else {
+    print("small")
+    "small"
+}
+print(s)
+let r = match k { 2 => {
+    let z = k + 1
+    if z > 2 { "z{z}" } else { "low" }
+}
+    _ => { "other" } }
+print(r)
+fn all(xs: List<str>) -> List<int>! {
+    return xs.map(x => {
+        let n = x.to_int() or fail "bad number {x}"
+        if n > 100 { fail "too large {n}" }
+        n * 2
+    })
+}
+print(all(["1", "2"]) or [])
+match all(["1", "zz"]) { ok(v) => print(v), err(e) => print("error: {e}") }
+match all(["1", "200"]) { ok(v) => print(v), err(e) => print("error: {e}") }
+let f: fn(int) -> str = n => {
+    let m = n + 1
+    if m > 3 { "big" } else { "small" }
+}
+print("{f(1)} {f(5)}")
+let ys = [1, 2, 3].map(i => {
+    if i == 2 { return "two" }
+    match i { 1 => { let a = "o"
+        "{a}ne" } _ => "many" }
+})
+print(ys)
+let g = () => {
+    let a = 2
+    a * 21
+}
+print(g())
+// chains
+fn mk(n: int) -> str? { if n > 0 { return "s{n}{n}" }
+    return none }
+fn go(n: int) -> str {
+    if let a = mk(n) && let b = mk(n - 1) && b != "s22" && let c = mk(n - 2) { return "{a}{b}{c}" }
+    if let a = mk(n) && let b = mk(n - 1) { return b }
+    return "none"
+}
+for i in 0..6 { print(go(i)) }
+let mut j = 0
+while let a = mk(5 - j) && let b = mk(4 - j) && a != b {
+    j += 1
+    if j == 2 { continue }
+    if j == 4 { break }
+    print("{a} {b}")
+}
+let w = if let a = mk(2) && let b = mk(1) { "{a}+{b}" } else { "no" }
+print(w)
+struct P { name: str?, tags: List<str>?, n: int? }
+let mut p = P(name: "x", tags: ["q"], n: 1)
+if let mut t = p.tags && t.len() > 0 { t.push("r")
+    t[0] = "Q" }
+if let mut n = p.name { n = "{n}!" }
+if let mut n = p.n && n > 0 { n *= 5 }
+print(p)
+let mut m = ["a": P(name: none, tags: none, n: none)]
+if let mut q = m["a"].tags { q.push("no") } else { m["a"].tags = ["new"] }
+if let mut q = m["a"].tags { q.push("yes") }
+print(m)
+fn twice(f: fn()) { f()
+    f() }
+let mut c: List<str>? = []
+twice(() => { if let mut x = c { x.push("z") } })
+print(c)
+let xs3 = [1, 2, 3].map(x => { let s = "a{x}"
+    if x == 2 { return s }
+    "{s}{s}" }).filter(s => { let k = s.len()
+        k > 2 })
+print(xs3)
+let deep = [[1, 2], [3]].map(xs => { xs.map(x => { let y = x + 1
+    y * 2 }).sum() })
+print(deep)
+fn ff(xs: List<List<str>>) -> int! {
+    let mut s = 0
+    let q = xs.map(ys => { ys.map(y => { let n = y.to_int()?
+        n + 1 }).sum() })
+    for a in q { s += a }
+    return s
+}
+print(ff([["1", "2"], ["3"]])?)
+match ff([["1", "2"], ["b"]]) { ok(v) => print(v), err(e) => print(e) }
+fn gg(xs: List<int?>) -> List<int>? { return xs.map(x => { let y = x?
+    y + 1 }) }
+print(gg([1, 2]))
+print(gg([1, none]))

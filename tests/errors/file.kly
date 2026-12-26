@@ -1,0 +1,17 @@
+import k.m
+m.visible()
+m.hidden()  // E0210
+m.missing()  // E0200
+let a = m.Inner(x: 1)  // E0210
+let b: m.Inner? = none  // E0210
+let c: m.Outer = m.Outer(x: "a")  // E0202
+let d: n.Outer? = none  // E0200
+let e: m.Missing? = none  // E0200
+print(m.S)  // E0210
+let g = m.S  // E0210
+print(m)  // E0200
+m.accept("x")  // E0202
+struct m { x: int }  // E0206
+Outer(x: 1)  // E0200
+test "a" { print(missing) }  // E0200
+test "a" { }  // E0206

@@ -1,0 +1,37 @@
+// The language's own 'console' library: the keyboard and the screen. It needs no import.
+
+/// Writes the text without ending the line.
+pub fn write(text: str) => __console_write(text)
+/// Writes the text to the error output, which is not mixed with the results of the program.
+pub fn error(text: str) => __console_error(text)
+
+/// Asks a question and gives the answer, or none if the input has ended. The same as input(question).
+pub fn ask(question: str = "") -> str? => __console_ask(question)
+/// Asks for a password. What is typed is not shown.
+pub fn password(question: str = "Password: ") -> str? => __console_password(question)
+/// Asks a yes or no question. An empty answer means the default.
+pub fn confirm(question: str, default: bool = false) -> bool {
+    let hint = if default { "Y/n" } else { "y/N" }
+    while true {
+        let answer = (ask("{question} [{hint}] ") or "").trim().to_lower()
+        if answer == "" { return default }
+        if answer == "y" || answer == "yes" { return true }
+        if answer == "n" || answer == "no" { return false }
+    }
+    return default
+}
+/// Everything that is written to the program, until the input ends.
+pub fn read_all() -> str! => __console_read_all()
+/// All lines that are written to the program.
+pub fn lines() -> List<str>! => read_all()?.lines()
+
+/// Colors the text if it goes to a screen: console.style("done", "bold green"). Also: red yellow blue magenta cyan gray dim italic underline, and "on red" for the background.
+pub fn style(text: str, style: str) -> str => __console_style(text, style)
+/// Puts rows into aligned columns: print(console.table([["Ada", "36"]], header: ["name", "age"]))
+pub fn table(rows: List<List<str>>, header: List<str> = []) -> str => __console_table(rows, header)
+/// Is the output a screen, and not a file or another program?
+pub fn is_screen() -> bool => __console_is_screen()
+/// How many characters fit in one line of the screen.
+pub fn width() -> int => __console_width()
+/// Clears the screen.
+pub fn clear() => __console_clear()

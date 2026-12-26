@@ -1,0 +1,9 @@
+let e = spawn 5 // E0100
+extern "D" { fn a() } // E0100
+extern "C" {
+    fn b(x) // E0100
+}
+extern "C" {
+    fn c(x: int) => 5 // E0100
+}
+export fn d() => 1 // E0101

@@ -1,0 +1,42 @@
+// The standard libraries of C are on every computer.
+extern "C" link "m" {
+    fn cos(x: float) -> float
+    fn sqrtf(x: f32) -> f32
+    fn frexp(x: float, mut power: i32) -> float
+    fn pow(x: float, y: float) -> float
+}
+extern "C" {
+    fn strlen(text: str) -> int
+    fn toupper(letter: i32) -> i32
+    fn strtol(text: str, mut end: Ptr, base: i32) -> i32
+    fn strchr(text: str, letter: i32) -> str?
+    fn getenv(name: str) -> str?
+    fn malloc(size: int) -> Ptr
+    fn free(p: Ptr)
+}
+
+fn cosine(x: float) -> float => unsafe { cos(x) }
+
+struct Part { power: int }
+
+print(cosine(0.0))
+let mut part = Part(power: 0)
+unsafe {
+    print(sqrtf(2.25))
+    print(frexp(8.0, mut part.power))
+    print(part)
+    print(strlen("thé {1 + 1}"))
+    print(toupper(97))
+    let mut end = Ptr()
+    print(strtol("  -42 apples", mut end, 10))
+    print(end.is_null())
+    print(strchr("say hello", 104) or "missing")
+    print(strchr("say hello", 122) or "missing")
+    print(getenv("KOLAY_NO_SUCH_NAME") or "missing")
+}
+let p = unsafe { malloc(10) }
+print(p.is_null() || p == Ptr())
+unsafe { free(p) }
+print([1, 2, 3].parallel_map(x => unsafe { pow(float(x), 2.0) }))
+let task = spawn cosine(0.0)
+print(task.wait())

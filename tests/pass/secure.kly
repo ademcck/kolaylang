@@ -1,0 +1,51 @@
+// A server with a certificate of its own
+let own = fs.read("localhost.pem")?
+
+fn echo(l: net.Listener) -> void! {
+    let silent = l.accept()?
+    let c = l.accept()?
+    while let line = c.read_line()? { c.send("got {line}\n")? }
+}
+let l = net.listen(0, certificate: own)?
+let port = l.port()
+let t = spawn echo(l)
+// A visitor who says nothing does not hold up the others
+let silent = net.connect("127.0.0.1", port)?
+let c = net.connect("localhost", port, trust: own, timeout: 10.0)?
+c.send("one\ntwo\n")?
+print(c.read_line()?)
+print(c.read_line()?)
+let big = "x".repeat(300000)
+c.send("{big}\n")?
+print((c.read_line()? or "").len())
+c.close()
+print(t.wait())
+
+// Both sides send a lot at the same time
+fn pump(c: net.Connection, big: str) -> void! {
+    for i in 0..2 { c.send(big)? }
+}
+fn drink(c: net.Connection, n: int) -> int! {
+    let mut got = 0
+    while got < n { got += c.read(65536)?.len() }
+    return got
+}
+fn side(l: net.Listener, big: str) -> int! {
+    let c = l.accept()?
+    return both(c, big)?
+}
+fn both(c: net.Connection, big: str) -> int! {
+    let w = spawn pump(c, big)
+    let n = drink(c, 2 * 1000000)?
+    w.wait()?
+    return n
+}
+let much = "0123456789".repeat(100000)
+let other = net.listen(0, certificate: own)?
+let s = spawn side(other, much)
+let link = net.connect("127.0.0.1", other.port(), trust: own)?
+print(both(link, much))
+print(s.wait())
+
+print(net.listen(0, certificate: "nothing"))
+print(net.connect("localhost", 1, trust: "nothing"))

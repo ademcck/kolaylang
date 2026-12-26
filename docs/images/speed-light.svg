@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 772" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" role="img" aria-label="Time to finish">
+<rect width="100%" height="100%" rx="8" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#1f2328">Time to finish</text><text x="24" y="56" fill="#59636e">Shorter is better. Each program has its own scale.</text>
+<text x="24" y="90" font-weight="600" fill="#1f2328">Function calls</text>
+<text x="100" y="116" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M108 104h6.5q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-6.5z" fill="#257de0"/><text x="125.5" y="116" fill="#1f2328" font-weight="600">138 ms</text>
+<text x="100" y="140" text-anchor="end" fill="#59636e">Rust</text><path d="M108 128h3.8q3.8 0 3.8 3.8v6.4q0 3.8 -3.8 3.8h-3.8z" fill="#b4bcc5"/><text x="122.6" y="140" fill="#59636e">101 ms</text>
+<text x="100" y="164" text-anchor="end" fill="#59636e">Go</text><path d="M108 152h8.2q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-8.2z" fill="#b4bcc5"/><text x="127.2" y="164" fill="#59636e">161 ms</text>
+<text x="100" y="188" text-anchor="end" fill="#59636e">JavaScript</text><path d="M108 176h20.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-20.0z" fill="#b4bcc5"/><text x="139.0" y="188" fill="#59636e">317 ms</text>
+<text x="100" y="212" text-anchor="end" fill="#59636e">Python</text><path d="M108 200h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="361.0" y="212" fill="#59636e">3.25 s</text>
+<path d="M107.5 100v120" stroke="#d1d9e0"/>
+<text x="444" y="90" font-weight="600" fill="#1f2328">Loops and math</text>
+<text x="520" y="116" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M528 104h5.2q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-5.2z" fill="#257de0"/><text x="544.2" y="116" fill="#1f2328" font-weight="600">263 ms</text>
+<text x="520" y="140" text-anchor="end" fill="#59636e">Rust</text><path d="M528 128h2.6q2.6 0 2.6 2.6v8.8q0 2.6 -2.6 2.6h-2.6z" fill="#b4bcc5"/><text x="540.2" y="140" fill="#59636e">147 ms</text>
+<text x="520" y="164" text-anchor="end" fill="#59636e">Go</text><path d="M528 152h3.9q3.9 0 3.9 3.9v6.1q0 3.9 -3.9 3.9h-3.9z" fill="#b4bcc5"/><text x="542.9" y="164" fill="#59636e">224 ms</text>
+<text x="520" y="188" text-anchor="end" fill="#59636e">JavaScript</text><path d="M528 176h39.9q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-39.9z" fill="#b4bcc5"/><text x="578.9" y="188" fill="#59636e">1.25 s</text>
+<text x="520" y="212" text-anchor="end" fill="#59636e">Python</text><path d="M528 200h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="781.0" y="212" fill="#59636e">7.02 s</text>
+<path d="M527.5 100v120" stroke="#d1d9e0"/>
+<text x="24" y="262" font-weight="600" fill="#1f2328">Lists</text>
+<text x="100" y="288" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M108 276h7.3q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-7.3z" fill="#257de0"/><text x="126.3" y="288" fill="#1f2328" font-weight="600">29 ms</text>
+<text x="100" y="312" text-anchor="end" fill="#59636e">Rust</text><path d="M108 300h3.7q3.7 0 3.7 3.7v6.6q0 3.7 -3.7 3.7h-3.7z" fill="#b4bcc5"/><text x="122.4" y="312" fill="#59636e">19 ms</text>
+<text x="100" y="336" text-anchor="end" fill="#59636e">Go</text><path d="M108 324h10.6q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-10.6z" fill="#b4bcc5"/><text x="129.6" y="336" fill="#59636e">37 ms</text>
+<text x="100" y="360" text-anchor="end" fill="#59636e">JavaScript</text><path d="M108 348h83.8q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-83.8z" fill="#b4bcc5"/><text x="202.8" y="360" fill="#59636e">222 ms</text>
+<text x="100" y="384" text-anchor="end" fill="#59636e">Python</text><path d="M108 372h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="361.0" y="384" fill="#59636e">623 ms</text>
+<path d="M107.5 272v120" stroke="#d1d9e0"/>
+<text x="444" y="262" font-weight="600" fill="#1f2328">Decimal math</text>
+<text x="520" y="288" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M528 276h7.6q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-7.6z" fill="#257de0"/><text x="546.6" y="288" fill="#1f2328" font-weight="600">43 ms</text>
+<text x="520" y="312" text-anchor="end" fill="#59636e">Rust</text><path d="M528 300h11.6q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-11.6z" fill="#b4bcc5"/><text x="550.6" y="312" fill="#59636e">58 ms</text>
+<text x="520" y="336" text-anchor="end" fill="#59636e">Go</text><path d="M528 324h4.2q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-4.2z" fill="#b4bcc5"/><text x="543.2" y="336" fill="#59636e">30 ms</text>
+<text x="520" y="360" text-anchor="end" fill="#59636e">JavaScript</text><path d="M528 348h15.4q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-15.4z" fill="#b4bcc5"/><text x="554.4" y="360" fill="#59636e">72 ms</text>
+<text x="520" y="384" text-anchor="end" fill="#59636e">Python</text><path d="M528 372h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="781.0" y="384" fill="#59636e">910 ms</text>
+<path d="M527.5 272v120" stroke="#d1d9e0"/>
+<text x="24" y="434" font-weight="600" fill="#1f2328">Text and Map</text>
+<text x="100" y="460" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M108 448h43.4q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-43.4z" fill="#257de0"/><text x="162.4" y="460" fill="#1f2328" font-weight="600">123 ms</text>
+<text x="100" y="484" text-anchor="end" fill="#59636e">Rust</text><path d="M108 472h50.5q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-50.5z" fill="#b4bcc5"/><text x="169.5" y="484" fill="#59636e">142 ms</text>
+<text x="100" y="508" text-anchor="end" fill="#59636e">Go</text><path d="M108 496h69.3q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-69.3z" fill="#b4bcc5"/><text x="188.3" y="508" fill="#59636e">190 ms</text>
+<text x="100" y="532" text-anchor="end" fill="#59636e">JavaScript</text><path d="M108 520h59.7q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-59.7z" fill="#b4bcc5"/><text x="178.7" y="532" fill="#59636e">166 ms</text>
+<text x="100" y="556" text-anchor="end" fill="#59636e">Python</text><path d="M108 544h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="361.0" y="556" fill="#59636e">639 ms</text>
+<path d="M107.5 444v120" stroke="#d1d9e0"/>
+<text x="444" y="434" font-weight="600" fill="#1f2328">Sorting</text>
+<text x="520" y="460" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M528 448h7.5q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-7.5z" fill="#257de0"/><text x="546.5" y="460" fill="#1f2328" font-weight="600">48 ms</text>
+<text x="520" y="484" text-anchor="end" fill="#59636e">Rust</text><path d="M528 472h10.6q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-10.6z" fill="#b4bcc5"/><text x="549.6" y="484" fill="#59636e">60 ms</text>
+<text x="520" y="508" text-anchor="end" fill="#59636e">Go</text><path d="M528 496h49.3q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-49.3z" fill="#b4bcc5"/><text x="588.3" y="508" fill="#59636e">220 ms</text>
+<text x="520" y="532" text-anchor="end" fill="#59636e">JavaScript</text><path d="M528 520h144.7q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-144.7z" fill="#b4bcc5"/><text x="683.7" y="532" fill="#59636e">614 ms</text>
+<text x="520" y="556" text-anchor="end" fill="#59636e">Python</text><path d="M528 544h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="781.0" y="556" fill="#59636e">1.02 s</text>
+<path d="M527.5 444v120" stroke="#d1d9e0"/>
+<text x="24" y="606" font-weight="600" fill="#1f2328">All cores</text>
+<text x="100" y="632" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M108 620h3.9q3.9 0 3.9 3.9v6.2q0 3.9 -3.9 3.9h-3.9z" fill="#257de0"/><text x="122.8" y="632" fill="#1f2328" font-weight="600">80 ms</text>
+<text x="100" y="656" text-anchor="end" fill="#59636e">Rust</text><path d="M108 644h3.8q3.8 0 3.8 3.8v6.4q0 3.8 -3.8 3.8h-3.8z" fill="#b4bcc5"/><text x="122.6" y="656" fill="#59636e">78 ms</text>
+<text x="100" y="680" text-anchor="end" fill="#59636e">Go</text><path d="M108 668h6.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-6.0z" fill="#b4bcc5"/><text x="125.0" y="680" fill="#59636e">102 ms</text>
+<text x="100" y="704" text-anchor="end" fill="#59636e">JavaScript</text><path d="M108 692h9.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-9.0z" fill="#b4bcc5"/><text x="128.0" y="704" fill="#59636e">132 ms</text>
+<text x="100" y="728" text-anchor="end" fill="#59636e">Python</text><path d="M108 716h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="361.0" y="728" fill="#59636e">2.51 s</text>
+<path d="M107.5 616v120" stroke="#d1d9e0"/>
+<text x="444" y="606" font-weight="600" fill="#1f2328">Startup</text>
+<text x="520" y="632" text-anchor="end" fill="#1f2328" font-weight="600">Kolay</text><path d="M528 620h32.3q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-32.3z" fill="#257de0"/><text x="571.3" y="632" fill="#1f2328" font-weight="600">2.9 ms</text>
+<text x="520" y="656" text-anchor="end" fill="#59636e">Rust</text><path d="M528 644h10.5q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-10.5z" fill="#b4bcc5"/><text x="549.5" y="656" fill="#59636e">1.2 ms</text>
+<text x="520" y="680" text-anchor="end" fill="#59636e">Go</text><path d="M528 668h9.8q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-9.8z" fill="#b4bcc5"/><text x="548.8" y="680" fill="#59636e">1.1 ms</text>
+<text x="520" y="704" text-anchor="end" fill="#59636e">JavaScript</text><path d="M528 692h242.0q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-242.0z" fill="#b4bcc5"/><text x="781.0" y="704" fill="#59636e">20 ms</text>
+<text x="520" y="728" text-anchor="end" fill="#59636e">Python</text><path d="M528 716h131.7q4.0 0 4.0 4.0v6.0q0 4.0 -4.0 4.0h-131.7z" fill="#b4bcc5"/><text x="670.7" y="728" fill="#59636e">11 ms</text>
+<path d="M527.5 616v120" stroke="#d1d9e0"/>
+</svg>

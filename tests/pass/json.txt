@@ -1,0 +1,50 @@
+User(name: "Ada ğ\n", age: 18, tags: ["new"], boss: "Bob")
+{"name":"Ada ğ\n","age":18,"tags":["new"],"boss":"Bob"}
+{
+  "events": [
+    {
+      "login": {
+        "user": {
+          "name": "Ada ğ\n",
+          "age": 18,
+          "tags": [
+            "new"
+          ],
+          "boss": "Bob"
+        }
+      }
+    },
+    {
+      "move": {
+        "x": 1,
+        "y": -2
+      }
+    },
+    "stop"
+  ],
+  "meta": {
+    "pi": 3.5,
+    "n": 2.0
+  },
+  "on": true
+}
+true
+[1,2]
+"quote \" and \\"
+[1, 2]
+error: json: line 1: expected ',' or ']'
+error: json: [0]: expected int, found 1.5
+error: json: [0]: expected int, found a string
+error: json: [0]: expected int, found 99999999999999999999
+error: json: line 1: the data ends too early
+error: json: line 1: unexpected text after the end
+7
+error: json: a[0]: expected int, found bool
+json: expected an object, found null
+json: name: expected str, found a number
+json: tags[0]: expected str, found a number
+json: 'name' is missing
+[1, none]
+[0]
+error: json: [1]: unknown "missing", possible values: login, move, stop
+null

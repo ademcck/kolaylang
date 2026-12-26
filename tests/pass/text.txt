@@ -1,0 +1,21 @@
+Hello Ada, 3 {x} "quote"
+ADA
+spaces
+3
+6
+[one]
+[two]
+[]
+[last]
+["a", "b", "", "c"]
+3
+<h><é><y>
+true
+true
+false
+42
+-1
+2.5
+a--b--
+true
+x012

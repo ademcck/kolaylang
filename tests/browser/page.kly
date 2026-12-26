@@ -1,0 +1,54 @@
+fn chat(s: ws.Socket) {
+    while true {
+        let r = s.receive() or none
+        let m = r or return
+        s.send("echo {m}") or return
+    }
+}
+fn site(r: http.Request) -> http.Response => http.files(".", r.path)
+let port = 48311
+let web = spawn http.serve(port, site)
+let live = spawn ws.serve(port + 1, chat)
+let dir = fs.temp_dir()?
+let home = "http://127.0.0.1:{port}"
+time.sleep(0.2)
+
+let p = browser.open("{home}/page.html", options: env.args())?
+print(p.title()?)
+p.fill("#word", "green ğ")?
+p.fill("#note", "new")?
+p.fill("#day", "2026-12-26")?
+p.choose("#size", "Large")?
+p.click("text=search now")?
+p.wait("#out p")?
+print(p.texts("#out p")?)
+p.click("#box")?
+print(p.text("#box")?)
+p.click("#low")?
+print(p.text("#low")?)
+p.click("#key")?
+p.press("Enter")?
+print(p.run("document.querySelector('#key').title")?)
+p.press("x")?
+print(p.value("#key")?)
+p.upload("#file", ["next.html"])?
+print(p.run("document.querySelector('#file').files[0].name")?)
+print(p.read()?.first("table")?.table())
+print(p.run("[1, \{a: 2}]")?)
+print(p.run("nope()"))
+print(p.has("#nope")?)
+p.click("text=Next page")?
+p.wait("text=Second page")?
+print("{p.title()?} {p.url()?} {p.cookies()?}")
+p.back()?
+print(p.title()?)
+let q = p.tab("{home}/next.html")?
+print("{q.text("h1")?}, {p.text("h1")?}")
+q.close()?
+p.screenshot("{dir}/a.png", full: true)?
+p.pdf("{dir}/a.pdf")?
+print("{fs.read_bytes("{dir}/a.png")?.len() > 1000} {fs.read_bytes("{dir}/a.pdf")?.len() > 1000}")
+print(p.wait("#nope", seconds: 0.3))
+print(p.run("new Promise(r => \{ const w = new WebSocket('ws://127.0.0.1:{port + 1}/'); w.onopen = () => w.send('hey'); w.onmessage = m => r(m.data) })")?)
+fs.remove_all(dir)?
+process.exit(7)

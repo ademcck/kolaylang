@@ -1,0 +1,20 @@
+struct Box { items: List<int> }
+fn show(items: List<int>) => print(items)
+
+let box = Box(items: [1])
+let list = Shared([1])
+spawn show(box.items) // E0302
+let inner = list.with(v => v) // E0302
+list.with(v => v.push(1)) // E0201
+list.push(2) // E0200
+let ch = Channel() // E0202
+let ints: Channel<int> = Channel()
+ints.send("a") // E0202
+for mut x in ints { x += 1 } // E0201
+let t: Task = spawn show([1]) // E0202
+print(list == list) // E0202
+[1].parallel_map(int) // E0200
+let s: Shared<int> = Shared("a") // E0202
+print(json.stringify(list)) // E0202
+print("a".parallel_map(x => x)) // E0200
+[1, 2].parallel_map((a, b) => a) // E0203

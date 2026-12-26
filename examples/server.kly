@@ -1,0 +1,13 @@
+// A small website. While it runs, open this in a browser: http://localhost:8080
+// Press Ctrl+C to stop
+let visits = Shared(0)
+
+print("http://localhost:8080 is ready, press Ctrl+C to stop")
+http.serve(8080, req => {
+    if req.path == "/about" { return http.html("<h1>About</h1><a href='/'>Back</a>") }
+    if req.path != "/" { return http.Response(body: "Page not found", status: 404) }
+    let name = req.query("name") or "guest"
+    let count = visits.with(mut v => { v += 1
+        return v })
+    return http.html("<h1>Hello {http.escape(name)}</h1><p>visit number {count}</p><a href='/about'>About</a>")
+})?

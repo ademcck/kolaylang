@@ -1,0 +1,32 @@
+fn echo(l: net.Listener) -> void! {
+    let c = l.accept()?
+    while true {
+        let line = c.read_line()? or break
+        c.send("got {line}\n")?
+    }
+}
+let l = net.listen(0)?
+let port = l.port()
+let t = spawn echo(l)
+let c = net.connect("127.0.0.1", port)?
+c.send("one\ntwo\n")?
+print(c.read_line()?)
+print(c.read_line()?)
+c.timeout(0.2)
+print(c.read_line())
+print(c.address())
+c.close()
+print(t.wait())
+print(net.connect("127.0.0.1", 1))
+print(net.is_open("127.0.0.1", 1))
+print(net.lookup("localhost")?.contains("127.0.0.1"))
+let a = net.packets()?
+let b = net.packets()?
+a.send("127.0.0.1", b.port(), "hey".to_bytes())?
+let p = b.receive(timeout: 2)?
+print("{p.data.to_text()?} {p.port == a.port()}")
+print(b.receive(timeout: 0.1))
+
+let post = mail.server("127.0.0.1", port: 1)
+print(mail.send(post, mail.Mail(from: "ada@example.com", to: "bob", subject: "x")))
+print(mail.send(post, mail.Mail(to: "bob@example.com", subject: "x")))

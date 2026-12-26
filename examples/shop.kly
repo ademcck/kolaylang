@@ -1,0 +1,68 @@
+// A small shop: traits, tuples, function values and error types together.
+// Our own error type. The caller can tell exactly what went wrong.
+enum OrderError {
+    unknown(name: str)
+    too_few(name: str, left: int)
+}
+
+// A way to say "anything with a price". If label is not written, the ready-made one is used.
+trait Priced {
+    fn price(self) -> float
+    fn label(self) -> str => "${self.price()}"
+}
+
+struct Product: Priced {
+    name: str
+    cost: float
+    stock: int
+    fn price(self) -> float => self.cost
+}
+
+struct Service: Priced {
+    hours: int
+    fn price(self) -> float => float(self.hours) * 200.0
+    fn label(self) -> str => "{self.hours} hours of work, ${self.price()}"
+}
+
+// Works with any type that has a price. Returns the most expensive one together with its price.
+fn priciest<T: Priced>(items: List<T>) -> (int, float) {
+    let mut best = (0, 0.0)
+    for i, item in items {
+        if item.price() > best.1 { best = (i, item.price()) }
+    }
+    return best
+}
+
+fn take_one(mut shelf: List<Product>, name: str, count: int) -> float!OrderError {
+    for mut p in shelf {
+        if p.name == name {
+            if p.stock < count { fail OrderError.too_few(name, p.stock) }
+            p.stock -= count
+            return p.cost * float(count)
+        }
+    }
+    fail OrderError.unknown(name)
+}
+
+let mut shelf = [Product(name: "pen", cost: 10.0, stock: 5), Product(name: "notebook", cost: 45.0, stock: 1)]
+let (index, price) = priciest(shelf)
+print("Most expensive: {shelf[index].name}, ${price}")
+print(Service(hours: 2).label())
+print(shelf[0].label())
+
+// Functions are values too, they can be kept in a list or a Map.
+let discounts: Map<str, fn(float) -> float> = [
+    "none": x => x,
+    "student": x => x * 0.8,
+    "over 100": x => if x > 100.0 { x - 20.0 } else { x }
+]
+
+for (name, count) in [("pen", 3), ("notebook", 2), ("eraser", 1)] {
+    match take_one(mut shelf, name, count) {
+        ok(total) => {
+            for kind, discount in discounts { print("{count} x {name}, discount {kind}: ${discount(total)}") }
+        }
+        err(OrderError.unknown(n)) => print("we do not sell: {n}")
+        err(OrderError.too_few(n, left)) => print("not enough of {n}, left: {left}")
+    }
+}

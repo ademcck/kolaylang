@@ -1,0 +1,26 @@
+// The same heavy work, first one by one and then on all cores
+fn count_primes(from: int) -> int {
+    let mut count = 0
+    for n in from..from + 300_000 {
+        let mut prime = n > 1
+        let mut d = 2
+        while prime && d * d <= n {
+            if n % d == 0 { prime = false }
+            d += 1
+        }
+        if prime { count += 1 }
+    }
+    return count
+}
+
+let parts = (0..8).map(i => i * 300_000)
+
+let start = time.now()
+let one = parts.map(count_primes).sum()
+let middle = time.now()
+let many = parts.parallel_map(count_primes).sum()
+let end = time.now()
+
+print("{one} primes found, same result: {one == many}")
+print("One by one:       {(middle - start).round(2)} seconds")
+print("At the same time: {(end - middle).round(2)} seconds")

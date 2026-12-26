@@ -1,0 +1,43 @@
+let dir = fs.temp_dir()?
+print((hash.sha256("abc")))
+print((hash.md5("abc"), hash.sha1("abc"), hash.crc32("123456789")))
+print((hash.sha512("abc").slice(0, 16), hash.sha3("abc").slice(0, 16), hash.blake3("abc").slice(0, 16)))
+print((hash.hmac("key", "The quick brown fox jumps over the lazy dog")))
+fs.write("{dir}/h.txt", "abc")?
+print((hash.file("{dir}/h.txt")? == hash.sha256("abc"), hash.file("missing.txt")))
+let p = crypto.hash_password("secret")
+print((p.starts_with("$argon2id$"), crypto.check_password("secret", p), crypto.check_password("Secret", p), crypto.check_password("x", "junk")))
+print((crypto.token().len(), crypto.code().len(), crypto.random_bytes(5).len()))
+let k = crypto.new_key()
+let s = crypto.encrypt("hello ğ", k)?
+print((crypto.decrypt(s, k), crypto.decrypt(s, crypto.new_key()), crypto.decrypt("abc", k), crypto.encrypt("x", "bad")))
+let w = crypto.encrypt_with_password("diary", "pass")
+print((crypto.decrypt_with_password(w, "pass"), crypto.decrypt_with_password(w, "no")))
+let keys = crypto.new_keys()
+let sg = crypto.sign("deal", keys.private)?
+print((crypto.verify("deal", sg, keys.public), crypto.verify("Deal", sg, keys.public), crypto.equals("a", "a")))
+print((uuid.is_valid(uuid.v4()), uuid.is_valid(uuid.v7()), uuid.v4() == uuid.v4(), uuid.is_valid("x")))
+struct Claims { sub: str, admin: bool }
+let secret = "0123456789abcdef0123"
+let t = jwt.sign(json.stringify(Claims(sub: "42", admin: true)), secret, seconds: 60)?
+let c: Claims = json.parse(jwt.verify(t, secret)?)?
+print((c, jwt.verify(t, "other secret 123456"), jwt.verify("a.b.c", secret), jwt.sign("\{}", "short")))
+print((jwt.verify("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", "your-256-bit-secret")))
+print((base64.encode("hi?>"), base64.encode("hi?>", url: true), base64.decode("aGk/Pg=="), base64.decode("aGk_Pg"), base64.decode("*")))
+print((bytes.from_hex("48 65")?.to_text(), bytes.from_int(258, 2), bytes.from_int(258, 2, big: true), bytes.to_int([255, 255], size: 2), bytes.to_int([255, 255], size: 2, signed: true), bytes.to_int([1], size: 2)))
+print((bytes.to_float(bytes.from_float(1.5, 4), size: 4), 6.bit_and(3), 6.bit_or(3), 6.bit_xor(3), 5.bit_not(), 1.shift_left(10), (-8).shift_right(1), 255.count_ones()))
+let big = "abc".repeat(1000).to_bytes()
+let z = gzip.compress(big)
+print((z.len() < 100, gzip.decompress(z)? == big, gzip.decompress(z, limit: 10), gzip.decompress([1, 2])))
+print((stats.mean([1, 2, 3, 4]), stats.median([3, 1, 2, 10]), stats.mode([1, 2, 2]), stats.deviation([2, 4, 4, 4, 5, 5, 7, 9], whole: true), stats.correlation([1, 2, 3], [2, 4, 6]), stats.line([1, 2, 3], [3, 5, 7]), stats.percentile([1, 2, 3, 4, 5], 90)))
+
+fs.make_dir("{dir}/in")?
+fs.write("{dir}/in/a.txt", "hello")?
+fs.write("{dir}/b.txt", "bbb".repeat(100))?
+zip.create("{dir}/out.zip", ["{dir}/in", "{dir}/b.txt"])?
+print(zip.list("{dir}/out.zip")?)
+print(zip.read("{dir}/out.zip", "in/a.txt")?.to_text())
+print(zip.read("{dir}/out.zip", "nope") or [0])
+print(zip.extract("{dir}/out.zip", "{dir}/ex")?)
+print(fs.read("{dir}/ex/in/a.txt")?)
+fs.remove_all(dir)?

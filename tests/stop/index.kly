@@ -1,0 +1,3 @@
+// the list has no item 5, the last one is 1
+let a = [1, 2]
+print(a[5])

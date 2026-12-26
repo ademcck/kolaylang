@@ -1,0 +1,11 @@
+// The same as todo.kly, written step by step
+let text = fs.read("notes.txt")?
+let mut count = 0
+
+for line in text.lines() {
+    if line.contains("TODO") {
+        count += 1
+    }
+}
+
+print(count)

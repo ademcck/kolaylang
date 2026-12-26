@@ -1,0 +1,3 @@
+// the expected value is missing
+let a: List<int> = []
+print(a.first()?)

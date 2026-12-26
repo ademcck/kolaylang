@@ -1,0 +1,25 @@
+trait Shape {
+    fn area(self) -> float
+}
+trait Same { fn same(self, other: Self) -> bool }
+trait Any { fn any<T>(self, x: T) }
+struct Circle: Shape {
+    r: float
+    fn area(self) -> float => self.r
+}
+struct Other { r: float }
+let a: List<Shape> = [Circle(r: 1.0), Other(r: 1.0)]  // E0202
+let b: List<Same> = []  // E0202
+let d: List<Any> = []  // E0202
+let s: Shape = Circle(r: 1.0)
+print(s.r)  // E0200
+print(s.color())  // E0200
+let e = Circle(r: 1.0)
+let h: Map<Shape, int> = [:]  // E0202
+print(json.stringify(s))  // E0202
+s.area() = 2.0  // E0201
+let i: Ord = 5  // E0202
+let j: List<Shape> = [e.clone(), 5]  // E0202
+fn draw(s: Shape) {}
+draw(Other(r: 1.0))  // E0212
+let k: Circle = s  // E0202

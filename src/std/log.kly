@@ -1,0 +1,17 @@
+// The language's own 'log' library: messages about what the program does, for those who run it. It needs no import.
+// They go to the error output with the time and the level, so they do not mix with the results of the program.
+
+/// Details for finding a mistake. Only shown after log.level("debug").
+pub fn debug(text: str) => __log_write(0, text)
+/// What happens normally.
+pub fn info(text: str) => __log_write(1, text)
+/// Something unusual, the program goes on.
+pub fn warn(text: str) => __log_write(2, text)
+/// Something failed.
+pub fn error(text: str) => __log_write(3, text)
+/// The lowest level that is shown: "debug", "info", "warn", "error" or "off". The variable KOLAY_LOG sets it from outside.
+pub fn level(name: str) => __log_level(name)
+/// Also writes the messages to the end of this file.
+pub fn file(path: str) -> void! => __log_file(path)
+/// Writes every message as a line of json, for programs that collect them.
+pub fn as_json(on: bool = true) => __log_json(on)

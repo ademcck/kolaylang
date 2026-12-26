@@ -1,0 +1,43 @@
+// The language's own 'crypto' library: passwords, secrets and signatures. It needs no import.
+// It uses reviewed libraries and offers only choices that are safe today.
+
+/// Turns a password into a text that can be stored. The password cannot be found from it (Argon2id).
+pub fn hash_password(password: str) -> str => __crypto_hash_password(password)
+/// Does the password belong to this stored text?
+pub fn check_password(password: str, stored: str) -> bool => __crypto_check_password(password, stored)
+
+/// A text nobody can guess, for sign-in links and api keys. It can be used in web addresses.
+pub fn token(bytes: int = 32) -> str => __crypto_token(bytes)
+/// A code made of digits, for messages such as "your code is 402913".
+pub fn code(digits: int = 6) -> str => __crypto_code(digits)
+/// Random bytes nobody can guess.
+pub fn random_bytes(count: int) -> List<byte> => __crypto_random(count)
+
+/// A new key for encrypt and decrypt. Keep it secret, whoever has it can read everything.
+pub fn new_key() -> str => __crypto_token(32)
+/// Encrypts a text with a key from new_key. A changed text is noticed while decrypting (XChaCha20-Poly1305).
+pub fn encrypt(text: str, key: str) -> str! => __crypto_encrypt(text.to_bytes(), key)
+/// Opens what encrypt made. Fails if the key is wrong or the text was changed.
+pub fn decrypt(secret: str, key: str) -> str! => __crypto_decrypt(secret, key)?.to_text()?
+/// Encrypts bytes, such as a file.
+pub fn encrypt_bytes(data: List<byte>, key: str) -> str! => __crypto_encrypt(data, key)
+/// Opens what encrypt_bytes made.
+pub fn decrypt_bytes(secret: str, key: str) -> List<byte>! => __crypto_decrypt(secret, key)
+/// Encrypts a text with a password that a person remembers. It is slow on purpose, so that guessing takes long.
+pub fn encrypt_with_password(text: str, password: str) -> str => __crypto_lock(text.to_bytes(), password)
+/// Opens what encrypt_with_password made.
+pub fn decrypt_with_password(secret: str, password: str) -> str! => __crypto_unlock(secret, password)?.to_text()?
+
+/// Two keys that belong together: the private one signs, the public one only checks (Ed25519).
+pub struct Keys {
+    private: str
+    public: str
+}
+/// Makes a new pair of keys for sign and verify.
+pub fn new_keys() -> Keys => __crypto_new_keys()
+/// Signs a text, so that others can check who wrote it and that it was not changed.
+pub fn sign(text: str, private: str) -> str! => __crypto_sign(text, private)
+/// Was this text signed by the owner of this public key?
+pub fn verify(text: str, signature: str, public: str) -> bool => __crypto_verify(text, signature, public)
+/// Compares two secrets without telling through the time it takes how much of them is right.
+pub fn equals(a: str, b: str) -> bool => __crypto_equals(a, b)

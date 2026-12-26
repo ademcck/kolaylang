@@ -1,0 +1,23 @@
+5
+7
+error: too many: item 4
+Box(items: ["item 0", "item 1", "item 2"], note: "many 3")
+none
+abcdefgh!
+error: stopped
+["item 0", "item 1", "item 2", "x"]
+Box(items: ["new 4"], note: none)
+Box(items: ["item 0"], note: none)
+2
+2
+Box(items: ["item 0", "item 1"], note: none)
+true
+["-aa", "bb", "-cc"]
+k2!
+true
+first first / first
+first first
+same first
+[["a", "b"], ["c", "d"]]
+2
+new first

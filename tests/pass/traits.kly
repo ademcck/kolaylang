@@ -1,0 +1,91 @@
+// a trait as a type: values of different types together
+trait Shape {
+    fn area(self) -> float
+    fn grow(mut self, by: float)
+    fn name(self) -> str { return "shape" }
+    fn absorb(mut self, other: Shape) { self.grow(other.area()) }
+    fn end(take self) -> str => "end of {self.name()}"
+}
+struct Circle: Shape {
+    r: float
+    fn area(self) -> float => self.r * self.r * 3.0
+    fn grow(mut self, by: float) { self.r += by }
+    fn name(self) -> str { return "circle" }
+}
+struct Square: Shape {
+    side: float
+    notes: List<str> = []
+    fn area(self) -> float => self.side * self.side
+    fn grow(mut self, by: float) {
+        self.side += by
+        self.notes.push("grew by {by}")
+    }
+}
+struct Group: Shape {
+    items: List<Shape> = []
+    best: Shape? = none
+    fn area(self) -> float => self.items.map(s => s.area()).sum()
+    fn grow(mut self, by: float) { for mut s in self.items { s.grow(by) } }
+    fn name(self) -> str => "group of {self.items.len()}"
+}
+struct Pair<T>: Shape {
+    a: T
+    fn area(self) -> float => 0.5
+    fn grow(mut self, by: float) {}
+    fn name(self) -> str => "pair {self.a}"
+}
+
+let mut shapes: List<Shape> = [Circle(r: 1.0), Square(side: 2.0)]
+shapes.push(Group(items: [Circle(r: 2.0), Square(side: 1.0)], best: Circle(r: 9.0)))
+shapes.push(Pair(a: "x"))
+shapes.push(Pair(a: 5))
+for s in shapes { print("{s.name()}: {s.area()}") }
+for mut s in shapes { s.grow(1.0) }
+print(shapes)
+print(shapes.map(s => s.area()).sum())
+print(shapes.max_by(s => s.area())?.name())
+let copy = shapes.clone()
+print(copy == shapes)
+shapes[0].grow(0.5)
+print("{copy == shapes} {copy[1] == shapes[1]} {copy[0] == copy[1]}")
+
+// a parameter written as a trait takes every type that has it, without moving it
+fn describe(s: Shape) -> str => "{s.name()} with {s.area()}"
+fn enlarge(mut s: Shape) { s.grow(10.0) }
+let mut c = Circle(r: 1.0)
+enlarge(mut c)
+print(describe(c))
+print(describe(shapes[2]))
+enlarge(mut shapes[1])
+print(shapes[1].area())
+fn both(a: Shape, b: Shape) -> float => a.area() + b.area()
+print(both(c, shapes[0]))
+
+fn make(kind: str) -> Shape? {
+    return match kind {
+        "circle" => Circle(r: 1.0)
+        "square" => Square(side: 1.0)
+        _ => none
+    }
+}
+print(make("circle"))
+print(make("other"))
+if let s = make("square") { print(s.name()) }
+fn pick(big: bool) -> Shape => if big { Square(side: 100.0) } else { Circle(r: 1.0) }
+print(pick(true).area())
+print(pick(false).end())
+let by_name: Map<str, Shape> = ["a": Circle(r: 1.0), "b": Square(side: 3.0)]
+print(by_name["b"].area())
+let f: fn(Shape) -> str = describe
+print(f(c))
+shapes[0].absorb(Circle(r: 1.0))
+print(shapes[0])
+fn total<T: Shape>(xs: List<T>) -> float => xs.map(x => x.area()).sum()
+print("{total(copy)} {total([c.clone()])}")
+let last = shapes.pop()?
+print(last.end())
+let t = spawn describe(copy[2].clone())
+print(t.wait())
+let s: Shared<Shape> = Shared(Circle(r: 2.0))
+s.with(mut x => x.grow(1.0))
+print(s.get().area())

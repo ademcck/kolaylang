@@ -1,0 +1,63 @@
+// The language's own 'date' library: calendar dates, clock times and time zones. It needs no import.
+
+/// A moment in a time zone. It never changes, the methods give a new one.
+pub struct Date {
+    year: int
+    month: int
+    day: int
+    hour: int = 0
+    minute: int = 0
+    second: int = 0
+    nanosecond: int = 0
+    /// Such as "Europe/Istanbul", or "+03:00" if only the difference is known
+    zone: str = "UTC"
+    /// Seconds between this zone and UTC at this moment
+    offset: int = 0
+
+    /// Writes the date with a pattern: %Y year, %m month, %d day, %H hour, %M minute, %S second, %A weekday, %B month name, %Z zone.
+    fn format(self, pattern: str = "%Y-%m-%d %H:%M:%S") -> str => __date_format(self, pattern)
+    /// The form computers exchange: 2026-12-26T19:20:00+03:00
+    fn iso(self) -> str => __date_iso(self)
+    /// Seconds since 1970, same for every time zone.
+    fn unix(self) -> float => __date_unix(self)
+
+    /// A later date, or an earlier one if the numbers are negative: d.add(months: 1, days: -1)
+    fn add(self, days: int = 0, hours: int = 0, minutes: int = 0, seconds: int = 0, weeks: int = 0, months: int = 0, years: int = 0) -> Date => __date_add(self, [years, months, weeks, days, hours, minutes, seconds])
+    /// The same moment on the clocks of another place: d.to_zone("America/New_York")
+    fn to_zone(self, zone: str) -> Date! => __date_to_zone(self, zone)
+    /// The start of its "year", "month", "week", "day", "hour" or "minute".
+    fn start_of(self, unit: str) -> Date => __date_start_of(self, unit)
+
+    /// 1 is Monday and 7 is Sunday.
+    fn weekday(self) -> int => __date_weekday(self)
+    /// The number of the week in its year (ISO 8601).
+    fn week(self) -> int => __date_week(self)
+    /// 1 is the first of January.
+    fn day_of_year(self) -> int => __date_day_of_year(self)
+    /// 28, 29, 30 or 31.
+    fn days_in_month(self) -> int => __date_days_in_month(self)
+
+    fn is_before(self, other: Date) -> bool => __date_compare(self, other) < 0
+    fn is_after(self, other: Date) -> bool => __date_compare(self, other) > 0
+    /// The same moment, even if the zones are different.
+    fn is_same(self, other: Date) -> bool => __date_compare(self, other) == 0
+    /// Seconds from this moment to the other, negative if the other is earlier.
+    fn seconds_until(self, other: Date) -> float => __date_seconds_until(self, other)
+    /// Days on the calendar from this date to the other, clock times do not matter.
+    fn days_until(self, other: Date) -> int => __date_days_until(self, other)
+}
+
+/// The current date and time, in the zone of this computer or in the given one.
+pub fn now(zone: str = "") -> Date => __date_now(zone)
+/// The current date and time in UTC.
+pub fn utc() -> Date => __date_now("UTC")
+/// The start of this day.
+pub fn today(zone: str = "") -> Date => __date_start_of(now(zone), "day")
+/// Makes a date and checks that it exists: date.new(2026, 12, 26, 19, 30)
+pub fn new(year: int, month: int, day: int, hour: int = 0, minute: int = 0, second: int = 0, zone: str = "") -> Date! => __date_new([year, month, day, hour, minute, second], zone)
+/// Reads a date. Without a pattern it understands forms such as 2026-12-26, 2026-12-26 19:30 and 2026-12-26T19:30:00Z.
+pub fn parse(text: str, pattern: str = "", zone: str = "") -> Date! => __date_parse(text, pattern, zone)
+/// Makes a date from seconds since 1970, such as time.now().
+pub fn from_unix(seconds: float, zone: str = "") -> Date => __date_from_unix(seconds, zone)
+/// Writes a length of time to be read: date.duration(3725.0) is "1h 2m 5s".
+pub fn duration(seconds: float) -> str => __date_duration(seconds)

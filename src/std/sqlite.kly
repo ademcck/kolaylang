@@ -1,0 +1,34 @@
+// The language's own 'sqlite' library: a database in one file, without a server. It needs no import.
+// The values in {} of a query are never mixed into the query text, so they cannot change its meaning:
+// let adults: List<User> = db.query("select * from users where age >= {limit}")?
+
+/// An open database
+pub struct Db {
+    db: Native
+
+    // The compiler handles 'run', 'query', 'one' and 'raw' itself, see 'sql_call'. What is written here only shows their types.
+
+    /// Runs a command and gives the number of changed rows: db.run("delete from users where id = {id}")?
+    fn run(self, sql: str) -> int! => __sqlite_run(self.db, sql, [])
+    /// The rows of a query. A struct is filled by the names of the columns, a tuple by their order, and a single column gives its value.
+    fn query(self, sql: str) -> List<Map<str, json.Value>>! => json.parse(sql)
+    /// The first row: let user: User = db.one("select * from users where id = {id}")? With T? it is none if there is no row, otherwise that is an error.
+    fn one(self, sql: str) -> Map<str, json.Value>! => json.parse(sql)
+    /// Like 'query' for a text made elsewhere. Never put values from outside into it.
+    fn raw(self, sql: str) -> List<Map<str, json.Value>>! => json.parse(sql)
+    /// Adds a struct or a map as a row and gives the row's number. Fields that are none are left to the database.
+    fn insert<T>(self, table: str, row: T) -> int! => __sqlite_insert(self.db, table, json.stringify(row))
+    /// Starts a group of changes that count together. They are much faster this way.
+    fn begin(self) -> void! => __sqlite_batch(self.db, "begin")
+    /// Keeps the changes since 'begin'.
+    fn commit(self) -> void! => __sqlite_batch(self.db, "commit")
+    /// Forgets the changes since 'begin'.
+    fn rollback(self) -> void! => __sqlite_batch(self.db, "rollback")
+    /// Runs several commands separated by ';', such as those that prepare the tables.
+    fn script(self, sql: str) -> void! => __sqlite_batch(self.db, sql)
+    /// The names of the tables.
+    fn tables(self) -> List<str>! => __sqlite_tables(self.db)
+}
+
+/// Opens the database in this file and makes it if it is missing. ":memory:" keeps it only while the program runs.
+pub fn open(path: str) -> Db! => Db(db: __sqlite_open(path)?)

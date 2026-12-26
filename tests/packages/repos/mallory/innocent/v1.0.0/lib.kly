@@ -1,0 +1,2 @@
+pub fn hello() -> str => "hi"
+pub fn apply<T>(x: T, f: fn(T) -> str) -> str => f(x)

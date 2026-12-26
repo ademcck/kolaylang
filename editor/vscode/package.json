@@ -1,0 +1,50 @@
+{
+  "name": "kolay",
+  "displayName": "Kolay",
+  "description": "Highlighting, live errors, completion, formatting and running for the Kolay language",
+  "version": "0.8.0",
+  "publisher": "kolay-lang",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "icon": "icon.png",
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Programming Languages", "Formatters", "Linters"],
+  "main": "./dist/extension.js",
+  "capabilities": { "untrustedWorkspaces": { "supported": "limited", "description": "Programs are not run in untrusted folders. Highlighting and errors still work.", "restrictedConfigurations": ["kolay.path"] }, "virtualWorkspaces": false },
+  "contributes": {
+    "languages": [{ "id": "kolay", "aliases": ["Kolay", "kolay"], "extensions": [".kly"], "configuration": "./language-configuration.json", "icon": { "light": "./icon.png", "dark": "./icon.png" } }],
+    "grammars": [
+      { "language": "kolay", "scopeName": "source.kolay", "path": "./syntaxes/kolay.tmLanguage.json" },
+      { "scopeName": "markdown.kolay.codeblock", "path": "./syntaxes/markdown.json", "injectTo": ["text.html.markdown"], "embeddedLanguages": { "meta.embedded.block.kolay": "kolay" } }
+    ],
+    "commands": [
+      { "command": "kolay.run", "title": "Run", "category": "Kolay", "icon": "$(play)" },
+      { "command": "kolay.test", "title": "Run tests", "category": "Kolay", "icon": "$(beaker)" },
+      { "command": "kolay.build", "title": "Build program", "category": "Kolay", "icon": "$(package)" },
+      { "command": "kolay.restart", "title": "Restart language support", "category": "Kolay" }
+    ],
+    "menus": {
+      "editor/title/run": [
+        { "command": "kolay.run", "when": "resourceLangId == kolay", "group": "navigation@1" },
+        { "command": "kolay.test", "when": "resourceLangId == kolay", "group": "navigation@2" },
+        { "command": "kolay.build", "when": "resourceLangId == kolay", "group": "navigation@3" }
+      ],
+      "commandPalette": [
+        { "command": "kolay.run", "when": "editorLangId == kolay" },
+        { "command": "kolay.test", "when": "editorLangId == kolay" },
+        { "command": "kolay.build", "when": "editorLangId == kolay" }
+      ]
+    },
+    "keybindings": [{ "command": "kolay.run", "key": "ctrl+f5", "mac": "cmd+f5", "when": "editorLangId == kolay" }],
+    "configuration": {
+      "title": "Kolay",
+      "properties": {
+        "kolay.path": { "type": "string", "default": "", "scope": "machine-overridable", "description": "Path of the kolay program to use. If empty, the one inside the extension is used." }
+      }
+    },
+    "configurationDefaults": { "[kolay]": { "editor.formatOnSave": true, "editor.tabSize": 4, "editor.insertSpaces": true, "editor.wordBasedSuggestions": "off" } }
+  },
+  "activationEvents": [],
+  "scripts": { "build": "esbuild extension.js --bundle --platform=node --external:vscode --minify --outfile=dist/extension.js" },
+  "devDependencies": { "@vscode/vsce": "^3.0.0", "esbuild": "^0.25.0", "vscode-languageclient": "^9.0.1", "vscode-oniguruma": "^2.0.1", "vscode-textmate": "^9.1.0" }
+}

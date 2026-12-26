@@ -1,0 +1,41 @@
+enum Shape { circle(r: float), rect(w: float, h: float), empty }
+enum Bad { a, a }  // E0206
+struct Loop { next: Loop }  // E0202
+enum Rec { x(r: Rec) }  // E0202
+struct P { x: int }
+const MAX = 3
+let s = Shape.circle(1)
+match s { Shape.circle(r) => print(r) }  // E0208
+match s { Shape.circle(_) => print(1), circle => print(2) }  // E0200
+match s { _ => print(1), Shape.empty => print(2) }  // E0208
+match s { Shape.rect(a) => print(1), _ => {} }  // E0203
+match s { Shape.rect(a, a) => print(1), _ => {} }  // E0206
+match s { Shape.round(a) => print(1), _ => {} }  // E0200
+match s { P.x(a) => print(1), _ => {} }  // E0202
+match s { 1 => print(1), _ => {} }  // E0202
+match 5 { 1 => print(1), 2 => print(2) }  // E0208
+match 5 { 1 | 1 => print(1), MAX => {}, _ => {} }  // E0206
+match 5 { x if x > 1 => print(1), x if x <= 1 => {} }  // E0208
+match true { true => print(1), true => print(2), false => {} }  // E0208
+match "a" { "a" => 1, "b" | x => 2, _ => 3 }  // E0100
+let o: int? = 3
+match o { some(1) => print(1), none => {} }  // E0208
+match o { 3 => print(1), _ => {} }  // E0202
+match o { ok(x) => print(1), _ => {} }  // E0202
+let v = match o { some(x) => x, none => "missing" }  // E0202
+let w = match o { some(x) => x, none => { print(1) } }  // E0202
+let e1 = Shape.circle  // E0203
+let e2 = Shape.empty()  // E0203
+let e3 = Shape.rect(1)  // E0203
+let e4 = Shape.rect(1, 2, 3)  // E0203
+let e5 = Shape.square(1)  // E0200
+let e6 = Shape(r: 1)  // E0203
+print(s.r)  // E0200
+let e7 = P.y(1)  // E0200
+fn f(o: int?) -> int => match o { some(x) => x }  // E0208
+fn g(o: int?) -> int {  // E0204
+    match o { some(x) => return x, none => {} }
+}
+match "1".to_int() { ok(x) => print(x) }  // E0208
+match "1".to_int() { ok(some(x)) => print(x), _ => {} }  // E0202
+"1".to_int()  // E0205

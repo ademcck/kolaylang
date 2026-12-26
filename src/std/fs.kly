@@ -1,0 +1,61 @@
+// The language's own 'fs' library: files and folders. It needs no import.
+
+/// What is known about a file or folder
+pub struct Info {
+    path: str
+    size: int
+    is_dir: bool
+    is_link: bool
+    /// When it was last changed, in seconds. date.from_unix(info.modified) makes a date of it.
+    modified: float
+    read_only: bool
+}
+
+/// Reads the whole text of the file.
+pub fn read(path: str) -> str! => __fs_read(path)
+/// Writes the text to the file, replacing what was there.
+pub fn write(path: str, text: str) -> void! => __fs_write(path, text)
+/// Adds the text to the end of the file. If there is no file, it is created.
+pub fn append(path: str, text: str) -> void! => __fs_append(path, text)
+/// The lines of the file.
+pub fn lines(path: str) -> List<str>! => read(path)?.lines()
+/// Reads the file as bytes, for pictures and other files that are not text.
+pub fn read_bytes(path: str) -> List<byte>! => __fs_read_bytes(path)
+/// Writes the bytes to the file, replacing what was there.
+pub fn write_bytes(path: str, data: List<byte>) -> void! => __fs_write_bytes(path, data)
+
+/// Is there a file or folder at this path?
+pub fn exists(path: str) -> bool => __fs_exists(path)
+/// Is it a file?
+pub fn is_file(path: str) -> bool => __fs_is_file(path)
+/// Is it a folder?
+pub fn is_dir(path: str) -> bool => __fs_is_dir(path)
+/// The size of the file in bytes.
+pub fn size(path: str) -> int! => info(path)?.size
+/// Size, date and kind of a file or folder.
+pub fn info(path: str) -> Info! => __fs_info(path)
+
+/// The files and folders inside a folder, sorted, with the path of the folder in front.
+pub fn list(path: str = ".") -> List<str>! => __fs_list(path)
+/// All files inside a folder and the folders in it.
+pub fn walk(path: str = ".") -> List<str>! => __fs_walk(path)
+/// The files that match a pattern: fs.glob("pictures/**/*.png"). '*' is any name, '**' any folders, '?' one character.
+pub fn glob(pattern: str) -> List<str>! => __fs_glob(pattern)
+
+/// Creates the folder and the folders above it. It is fine if it is already there.
+pub fn make_dir(path: str) -> void! => __fs_make_dir(path)
+/// Deletes a file or an empty folder.
+pub fn remove(path: str) -> void! => __fs_remove(path)
+/// Deletes a folder with everything in it.
+pub fn remove_all(path: str) -> void! => __fs_remove_all(path)
+/// Copies a file, or a folder with everything in it.
+pub fn copy(from: str, to: str) -> void! => __fs_copy(from, to)
+/// Moves or renames a file or folder.
+pub fn move(from: str, to: str) -> void! => __fs_move(from, to)
+
+/// The folder the program runs in.
+pub fn current_dir() -> str! => __fs_current_dir()
+/// The full path, starting from the root of the disk.
+pub fn absolute(path: str) -> str! => __fs_absolute(path)
+/// Creates a new empty folder for temporary files and gives its path. Delete it with fs.remove_all.
+pub fn temp_dir() -> str! => __fs_temp_dir()

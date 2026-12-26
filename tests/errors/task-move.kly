@@ -1,0 +1,19 @@
+fn total(items: List<int>) -> int => items.sum()
+
+let mut items = [1, 2, 3]
+let a = spawn total(items)
+items.push(4) // E0301
+let more = [1]
+let b = spawn {
+    let mine = more
+    return mine.len()
+}
+print(more) // E0301
+let fine = [1]
+let c = spawn total(fine.clone())
+print(fine)
+for i in 0..2 {
+    spawn {
+        print(fine) // E0301
+    }
+}

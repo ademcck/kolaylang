@@ -1,0 +1,19 @@
+import helper
+struct S { l: List<str> }
+fn add(a: int, b: int) -> int => a + b
+print("kolay test does not run this")
+test "addition" {
+    assert(add(2, 2) == 4)
+    let s = S(l: ["a{1}"])
+    assert(s.l[0] == "a1")
+}
+test "wrong" {
+    print("this first")
+    assert(add(2, 2) == 5)
+}
+test "passing errors" {
+    let n = "12".to_int()?
+    assert(n == 12)
+    "x".to_int()?
+}
+test "imported" { assert(helper.two() == 2) }

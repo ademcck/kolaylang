@@ -1,0 +1,81 @@
+// The language's own 'math' library: roots, logarithms, angles and whole number tricks. It needs no import.
+
+pub const pi = 3.141592653589793
+pub const e = 2.718281828459045
+pub const tau = 6.283185307179586
+pub const infinity = 1.0e308 * 10.0
+
+/// Square root.
+pub fn sqrt(x: float) -> float => __sqrt(x)
+/// Cube root.
+pub fn cbrt(x: float) -> float => __math_one(x, 0)
+/// e to the power x.
+pub fn exp(x: float) -> float => __math_one(x, 1)
+/// Natural logarithm, or the logarithm in the given base: math.log(8.0, 2.0) is 3.
+pub fn log(x: float, base: float? = none) -> float => __math_log(x, base)
+/// Sine. Angles are in radians: math.sin(math.radians(30.0)).
+pub fn sin(x: float) -> float => __math_one(x, 2)
+/// Cosine.
+pub fn cos(x: float) -> float => __math_one(x, 3)
+/// Tangent.
+pub fn tan(x: float) -> float => __math_one(x, 4)
+/// The angle whose sine is x.
+pub fn asin(x: float) -> float => __math_one(x, 5)
+/// The angle whose cosine is x.
+pub fn acos(x: float) -> float => __math_one(x, 6)
+/// The angle whose tangent is x.
+pub fn atan(x: float) -> float => __math_one(x, 7)
+/// The angle of the point (x, y).
+pub fn atan2(y: float, x: float) -> float => __math_two(y, x, 0)
+/// Hyperbolic sine.
+pub fn sinh(x: float) -> float => __math_one(x, 8)
+/// Hyperbolic cosine.
+pub fn cosh(x: float) -> float => __math_one(x, 9)
+/// Hyperbolic tangent.
+pub fn tanh(x: float) -> float => __math_one(x, 10)
+/// The length of the long side of a right triangle.
+pub fn hypot(x: float, y: float) -> float => __math_two(x, y, 1)
+/// Radians to degrees.
+pub fn degrees(x: float) -> float => x * 180.0 / pi
+/// Degrees to radians.
+pub fn radians(x: float) -> float => x * pi / 180.0
+
+/// The smaller of two numbers.
+pub fn min<T: Num>(a: T, b: T) -> T => if b < a { b } else { a }
+/// The larger of two numbers.
+pub fn max<T: Num>(a: T, b: T) -> T => if b > a { b } else { a }
+/// Are they almost equal? Results such as 0.1 + 0.2 are compared with this instead of '=='.
+pub fn is_close(a: float, b: float, tolerance: float = 0.000000001) -> bool => a == b || (a - b).abs() <= tolerance * max(max(a.abs(), b.abs()), 1.0)
+/// The largest number that divides both.
+pub fn gcd(a: int, b: int) -> int {
+    let mut x = a.abs()
+    let mut y = b.abs()
+    while y != 0 {
+        let rest = x % y
+        x = y
+        y = rest
+    }
+    return x
+}
+/// The smallest number that both divide.
+pub fn lcm(a: int, b: int) -> int => if a == 0 || b == 0 { 0 } else { (a / gcd(a, b) * b).abs() }
+/// 5! = 1 * 2 * 3 * 4 * 5. The largest that fits is 20.
+pub fn factorial(n: int) -> int => (1..=n).fold(1, (a, x) => a * x)
+/// In how many ways k items can be chosen from n.
+pub fn choose(n: int, k: int) -> int {
+    if k < 0 || k > n { return 0 }
+    let mut out = 1
+    for i in 0..min(k, n - k) { out = out * (n - i) / (i + 1) }
+    return out
+}
+/// Is it a prime number?
+pub fn is_prime(n: int) -> bool {
+    if n < 4 { return n > 1 }
+    if n % 2 == 0 || n % 3 == 0 { return false }
+    let mut i = 5
+    while i <= n / i {
+        if n % i == 0 || n % (i + 2) == 0 { return false }
+        i += 6
+    }
+    return true
+}

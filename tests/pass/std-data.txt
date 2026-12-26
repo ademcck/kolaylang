@@ -1,0 +1,60 @@
+[Person(name: "Ada", age: 36, city: "London", vip: true), Person(name: "Bob \"B\"", age: 7, city: none, vip: false)]
+name,age,city,vip
+Ada,36,London,true
+"Bob ""B""",7,,false
+
+error: csv: line 2: age: expected int, found "x"
+error: csv: [0]: 'age' is missing
+[["a", "b"], ["1", "2"]]
+[("a", 1.5), ("b", 2.0)]
+[["id": 1, "code": "007", "x": 2.5]]
+a;b,c
+"d
+e";
+
+a,b
+1,
+,2
+
+Settings(title: "App", debug: false, server: Server(host: "localhost", ports: [80, 443]), extra: {"when":"2024-05-01","ratio":1.5})
+title = "App"
+debug = false
+
+[server]
+host = "localhost"
+ports = [
+    80,
+    443,
+]
+
+[extra]
+when = "2024-05-01"
+ratio = 1.5
+
+1.5 true
+error: toml: line 2: key with no value, expected `=`
+{"base":{"image":"node","ports":[80,"90"]},"services":{"web":{"image":"nginx","ports":[80,"90"],"env":["A=1",{"B":"two words"}],"text":"line 1\nline 2\n","none":null,"no":"no","hex":31}}}
+base:
+  image: node
+  ports:
+    - 80
+    - "90"
+services:
+  web:
+    image: nginx
+    ports:
+      - 80
+      - "90"
+    env:
+      - A=1
+      - B: two words
+    text: "line 1\nline 2\n"
+    none: null
+    "no": "no"
+    hex: 31
+
+90
+true
+error: yaml: line 2: illegal placement of ':' indicator
+{"id":1,"tags":["a","b"],"none":null}
+2 items

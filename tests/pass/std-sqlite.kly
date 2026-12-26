@@ -1,0 +1,41 @@
+struct User { id: int?, name: str, age: int, active: bool = true, tags: List<str> = [], photo: List<byte>? }
+let db = sqlite.open(":memory:")?
+db.script("create table users (id integer primary key, name text not null, age int, active bool, tags text, photo blob); create table t (x)")?
+let ada = User(id: none, name: "Ada", age: 36, tags: ["a", "b"], photo: none)
+print(db.insert("users", ada)?)
+let name = "Bob'); drop table users; --"
+let photo: List<byte> = [1, 2, 255]
+print(db.run("insert into users (name, age, active, photo) values ({name}, {20 + 1}, {false}, {photo})")?)
+let limit = 18
+let all: List<User> = db.query("select * from users where age >= {limit} order by id")?
+for u in all { print(u) }
+let one: User = db.one("select * from users where id = {1}")?
+print(one.name)
+let none1: User? = db.one("select * from users where id = {99}")?
+print(none1)
+let bad: User! = db.one("select * from users where id = {99}")
+print(bad)
+let n: int = db.one("select count(*) from users")?
+let avg: float = db.one("select avg(age) from users")?
+let names: List<str> = db.query("select name from users where name like {"%d%"}")?
+let pairs: List<(str, int)> = db.query("select name, age from users")?
+print("{n} {avg} {names} {pairs}")
+for row in db.query("select id, name, photo from users")? { print("{row["name"]} {row}") }
+print(db.run("bad sql"))
+print(db.run("insert into users (name) values (null)"))
+print(db.tables()?)
+db.begin()?
+db.run("delete from users")?
+db.rollback()?
+let m: int = db.one("select count(*) from users")?
+print(m)
+const Q = "select 1 + 1"
+let two: int = db.one(Q)?
+let q = "select 3"
+let three: List<int> = db.raw(q)?
+print("{two} {three}")
+print(db.run("select ?"))
+let wrong: List<int>! = db.query("select name from users")
+print(wrong)
+db.begin()?
+db.commit()?

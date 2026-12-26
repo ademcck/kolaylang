@@ -1,0 +1,5 @@
+[packages]
+loader = "bob/loader@v1.0.0"
+
+[allow]
+"mallory/middleman" = ["files", "net", "process", "env", "c"]
