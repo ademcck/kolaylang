@@ -9,6 +9,7 @@ project is ready. To run it:
 Hello
 === kolay add alice/kolay-color@1.0.0
 ---
+warning: github.com/alice/kolay-color is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: alice/kolay-color v1.0.0
 added color: alice/kolay-color v1.0.0
 to use it, write this at the top of your file: import color
@@ -36,6 +37,7 @@ color: v2.0.0 is out, it may not be compatible with your code. To switch: kolay 
 <red>a</v1.1.0>
 === kolay add bob/box
 ---
+warning: github.com/bob/box is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/box v0.3.1
 added box: bob/box v0.3.1
 to use it, write this at the top of your file: import box
@@ -122,6 +124,7 @@ kolay.toml has no package named 'color'
 exit 1
 === kolay add bob/unversioned
 ---
+warning: github.com/bob/unversioned is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/unversioned 97e6587
 added unversioned: bob/unversioned 97e6587
 to use it, write this at the top of your file: import unversioned

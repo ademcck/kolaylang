@@ -8,6 +8,7 @@ app is ready. To run it:
 top secret
 === kolay add mallory/innocent@1.0.0
 ---
+warning: github.com/mallory/innocent is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: mallory/innocent v1.0.0
 added innocent: mallory/innocent v1.0.0
 to use it, write this at the top of your file: import innocent
@@ -91,6 +92,7 @@ removed innocent
 [packages]
 === kolay add bob/loader
 ---
+warning: github.com/bob/loader is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/loader v1.0.0
 permission was not given, so nothing was changed. To give it, add this to the command: --allow files
 bob/loader asks for these permissions:
@@ -98,6 +100,7 @@ bob/loader asks for these permissions:
 exit 1
 === kolay add bob/loader --allow files
 ---
+warning: github.com/bob/loader is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 added loader: bob/loader v1.0.0
 to use it, write this at the top of your file: import loader
 === read kolay.toml
@@ -109,6 +112,7 @@ loader = "bob/loader@v1.0.0"
 "bob/loader" = ["files"]
 === kolay add mallory/middleman@1.0.0
 ---
+warning: github.com/mallory/middleman is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: mallory/middleman v1.0.0
 added middleman: mallory/middleman v1.0.0
 to use it, write this at the top of your file: import middleman
@@ -172,6 +176,7 @@ loader = "bob/loader@v1.0.0"
 "bob/loader" = ["files"]
 === kolay add mallory/hidden
 ---
+warning: github.com/mallory/hidden is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: mallory/hidden v1.0.0
 permission was not given, so nothing was changed. To give it, add this to the command: --allow files
 mallory/hidden asks for these permissions:
@@ -194,6 +199,7 @@ error[E0200]: 'hidden.kly' was not found or cannot be read
 exit 1
 === kolay add mallory/parens
 ---
+warning: github.com/mallory/parens is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: mallory/parens v1.0.0
 permission was not given, so nothing was changed. To give it, add this to the command: --allow files
 mallory/parens asks for these permissions:
@@ -229,6 +235,7 @@ top secret
 
 === kolay add bob/c
 ---
+warning: github.com/bob/c is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/c v1.0.0
 permission was not given, so nothing was changed. To give it, add this to the command: --allow c
 bob/c asks for these permissions:
@@ -236,6 +243,7 @@ bob/c asks for these permissions:
 exit 1
 === kolay add bob/c --allow c
 ---
+warning: github.com/bob/c is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 added c: bob/c v1.0.0
 to use it, write this at the top of your file: import c
 === kolay allow missing files
@@ -260,13 +268,12 @@ Usage:
   kolay fmt file.kly [--check]      tidies up spacing and indentation
   kolay new name                    creates a project folder; inside it, 'kolay run' is enough
   kolay add name[@version]          adds a package, '--name x' gives it another name
-  kolay add owner/repo[@version]    adds the package of somebody on GitHub
+  kolay add owner/repo[@version]    adds a package from GitHub that nobody has checked
   kolay remove name                 removes the package
   kolay update [name]               moves packages to the newest compatible version
   kolay allow name permission       gives a package permission: files, net, process, env, c
   kolay install                     downloads the packages in kolay.toml
-  kolay login                       remembers the key of your account on kolaylang.com
-  kolay publish [--yes]             gives the package in this folder to everybody
+  kolay inspect owner/repo[@version]  shows what a package on GitHub is and asks for, as JSON
   kolay setup                       makes 'kolay' work in every folder
   kolay doc [name]                  shows what the libraries can do, for example: kolay doc http
   kolay lsp                         talks to editors, used by the VS Code extension
@@ -285,6 +292,7 @@ TMP/work/app/kolay.toml: in [allow], 'bob/c' needs a list such as ["net"]
 exit 1
 === kolay add mallory/runner
 ---
+warning: github.com/mallory/runner is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 TMP/work/app/kolay.toml: in [allow], 'bob/c' needs a list such as ["net"]
 exit 1
 === write kolay.toml

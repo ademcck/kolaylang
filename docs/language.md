@@ -480,19 +480,21 @@ No library needs an `import`. `kolay doc` lists them and `kolay doc html` explai
 
 ### Packages
 
-A package is a folder with a `lib.kly` file at its root. Packages with a short name are added with that name alone. Everybody can also share a package as a GitHub repository: open one and add a tag such as `v1.0.0`.
+A package is a folder with a `lib.kly` file at its root. Its code is in a GitHub repository, where every version is a tag such as `v1.0.0`. Approved packages have a short name in the list of kolaylang.com. A repository that is not in the list can be used too, with its owner and name.
 
 ```sh
 kolay new trial           # a folder with kolay.toml and main.kly
-kolay add kanat           # adds the newest version of a package
-kolay add alice/color     # the same for the repository of somebody on GitHub
+kolay add kanat           # adds the newest approved version
+kolay add alice/color     # any repository, with a warning that nobody has checked it
 kolay run                 # runs main.kly when no file is named
 ```
 
 - `import color` takes the `lib.kly` file of the package, `import color.tones` the file `tones.kly` in it. Only what is `pub` is visible. For a repository the name is the repository name without a leading `kolay-`, and `--name` changes it.
 - `kolay add alice/color@v1.2.0` adds an exact version, `kolay add ../color` a folder on your computer. For a repository without tags, its latest commit is used.
 - `kolay.toml` holds the lowest wanted versions. If several want the same package with different versions, the newest of those is used, and a newer version that nobody asked for does not come on its own. Versions with different major numbers (`v1` and `v2`) can live side by side.
-- A short name is looked up among the packages of Kolay itself first, then on kolaylang.com. `kolay.lock` remembers where a package came from, and the project stays with it.
+- A short name is looked up among the packages of Kolay itself first, then in the list of kolaylang.com. If it is not there, or not approved yet, it is not found. The site gives the repository, the approved commit and the hash of its content, the code itself comes from GitHub. So a tag that is moved later changes nothing for others.
+- An approved version can be blocked later, if it turns out to be harmful. It is not downloaded any more, and `kolay update` says why.
+- `kolay.lock` remembers where a package came from, and the project stays with it.
 - `kolay update` moves to the newest compatible version and only announces a new major version. `kolay remove name` removes a package.
 - `kolay.lock` holds the exact commits and content hashes. If the downloaded content does not match, the package is not used. `kolay run` downloads missing packages itself, after that no internet is needed.
 - Adding a package only downloads files, none of its code runs meanwhile.

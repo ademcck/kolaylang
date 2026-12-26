@@ -16,20 +16,23 @@ github.com/alice/kolay-color has no version or branch named '9.0.0'
 exit 1
 === kolay add color
 ---
-there is no package named 'color'. For the package of somebody on GitHub, write owner/repo
+there is no approved package named 'color'. To use a repo from GitHub that is not in the list, write owner/repo
 exit 1
 === kolay add bob/empty
 ---
+warning: github.com/bob/empty is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/empty v1.0.0
 github.com/bob/empty is not a package, it has no lib.kly file at its root
 exit 1
 === kolay add bob/outside
 ---
+warning: github.com/bob/outside is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/outside v1.0.0
 package bob/outside@v1.0.0 asks for a local folder (../../home), published packages cannot do that
 exit 1
 === kolay add bob/traversal
 ---
+warning: github.com/bob/traversal is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/traversal v1.0.0
 bob/traversal: the package contains an invalid file path: traversal-x/../../lib.kly
 exit 1
@@ -46,6 +49,7 @@ exit 1
 missing
 === kolay add bob/c --allow c
 ---
+warning: github.com/bob/c is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: bob/c v1.0.0
 added c: bob/c v1.0.0
 to use it, write this at the top of your file: import c
@@ -111,6 +115,7 @@ error[E0206]: 'local' is both a package and a file in this folder
 exit 1
 === kolay add alice/kolay-color
 ---
+warning: github.com/alice/kolay-color is used straight from GitHub, nobody has checked it. Only add it if you trust its owner
 downloading: alice/kolay-color v2.0.0
 added color: alice/kolay-color v2.0.0
 to use it, write this at the top of your file: import color

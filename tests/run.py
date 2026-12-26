@@ -100,26 +100,18 @@ def editor(f):
     finally: watchdog.cancel(); p.kill()
     return "\n".join(bad)
 
-def shop(site, path, broken):
-    """The answers of the package site. A folder is a version, and one named 1.0.0-withdrawn is withdrawn."""
-    dir = site / path[0]
-    if not dir.is_dir(): return 404, None
-    files = lambda v: [(x.relative_to(v).as_posix(), x.read_bytes().replace(b"\r\n", b"\n")) for x in sorted(v.rglob("*")) if x.is_file()]
-    if len(path) == 1:
-        long = lambda b: len(b).to_bytes(8, "little") + b
-        mark = lambda v: "sha256:" + hashlib.sha256(b"".join(long(n.encode()) + long(b) for n, b in files(v))).hexdigest()
-        return 200, json.dumps({"name": path[0], "versions": [{"version": v.name.removesuffix("-withdrawn"), "hash": mark(v), "withdrawn": v.name.endswith("-withdrawn")} for v in sorted(dir.iterdir())]}).encode()
-    version = path[1].removesuffix(".tar.gz")
-    if f"{path[0]}/{version}/down" in broken: return 410, json.dumps({"detail": f"{path[0]} {version} was taken down. It steals passwords"}).encode()
-    v = next((v for v in dir.iterdir() if v.name.removesuffix("-withdrawn") == version), None)
-    if not v: return 404, None
-    out = io.BytesIO()
-    with tarfile.open(fileobj=out, mode="w:gz") as t:
-        for n, b in files(v):
-            if f"{path[0]}/{version}" in broken: b += b"// changed\n"
-            info = tarfile.TarInfo(f"{path[0]}-{version}/{n}"); info.size = len(b)
-            t.addfile(info, io.BytesIO(b))
-    return 200, out.getvalue()
+def shop(site, name, broken, commit):
+    """What the package site says about a name. It has no code: the hash is made from the repo it points to."""
+    f = site / f"{name}.json"
+    if not f.is_file(): return 404, None
+    d = json.loads(f.read_text("utf-8")); versions = []
+    long = lambda b: len(b).to_bytes(8, "little") + b
+    for v in d["approved"]:
+        dir = site.parent / "repos" / d["repo"] / f"v{v}"
+        files = [(x.relative_to(dir).as_posix(), x.read_bytes().replace(b"\r\n", b"\n")) for x in sorted(dir.rglob("*")) if x.is_file()]
+        mark = "sha256:" + hashlib.sha256(b"".join(long(n.encode()) + long(b) for n, b in files)).hexdigest()
+        versions.append({"version": v, "commit": commit(dir), "hash": mark, "withdrawn": v in d.get("withdrawn", []), "blocked": "It steals passwords" if f"{name}/{v}/blocked" in broken else None})
+    return 200, json.dumps({"name": name, "repo": d["repo"], "versions": versions}).encode()
 
 def github(repos, broken):
     """A server that gives git tag lists and repo archives like GitHub does. The tags are the folder names."""
@@ -131,7 +123,7 @@ def github(repos, broken):
             path = self.path.partition("?")[0].strip("/").split("/")
             repo = repos / "/".join(path[:2]).removesuffix(".git")
             data, status = None, 200
-            if path[:2] == ["api", "packages"]: status, data = shop(repos.parent / "site", path[2:], broken)
+            if path[:2] == ["api", "packages"]: status, data = (503, b"x") if "site" in broken else shop(repos.parent / "site", path[2], broken, commit)
             elif path[2:] == ["raw", "HEAD", "lib.kly"]:
                 data = b"x" if repo.is_dir() and (sorted(repo.iterdir())[-1] / "lib.kly").is_file() else None
                 if "/".join(path[:2]) in broken: status, data = 503, b"x"
@@ -162,7 +154,7 @@ def packages(f):
     text = f.read_text("utf-8")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp).resolve(); cwd = tmp / "work"; cwd.mkdir()
-        e = dict(env, KOLAY_GITHUB=f"http://127.0.0.1:{port}", KOLAY_SITE=f"http://127.0.0.1:{port}", XDG_CONFIG_HOME=str(tmp / "settings"), APPDATA=str(tmp / "settings"), KOLAY_PACKAGES=str(tmp / "cache")); e.pop("KOLAY_LEAK_CHECK")
+        e = dict(env, KOLAY_GITHUB=f"http://127.0.0.1:{port}", KOLAY_SITE=f"http://127.0.0.1:{port}", KOLAY_PACKAGES=str(tmp / "cache")); e.pop("KOLAY_LEAK_CHECK")
         for part in re.split(r"^=== ", text, flags=re.M)[1:]:
             what, _, body = part.partition("\n")
             body = body.partition("---\n")[0] if body.startswith("---\n") or "\n---\n" in body else body

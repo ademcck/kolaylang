@@ -57,18 +57,6 @@ pub fn download(url: &str, limit: u64) -> Result<(u16, Vec<u8>), String> {
     Ok((r.status().as_u16(), body))
 }
 
-/// Asks the package site with the key of an account. Without `body` it only reads. The key is never sent on to another address.
-pub fn with_key(url: &str, key: &str, body: Option<&[u8]>) -> Result<(u16, Vec<u8>), String> {
-    let key = format!("Bearer {key}");
-    let r = match body {
-        None => agent().get(url).config().max_redirects(0).build().header("Authorization", &key).call(),
-        Some(b) => agent().post(url).config().max_redirects(0).timeout_global(Some(Duration::from_secs(300))).build().header("Authorization", &key).content_type("application/gzip").send(b),
-    };
-    let mut r = r.map_err(|e| net_text(&e))?;
-    let body = r.body_mut().with_config().limit(1 << 20).read_to_vec().map_err(|e| net_text(&e))?;
-    Ok((r.status().as_u16(), body))
-}
-
 /// Makes the names lower case and joins those with the same name with commas.
 pub fn merge<'a>(hs: impl Iterator<Item = (&'a str, String)>) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = vec![];

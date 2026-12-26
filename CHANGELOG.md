@@ -14,8 +14,9 @@
 
 **Tools**
 
-- Packages have short names: `kolay add kanat`. For the package of somebody on GitHub, write `owner/repo` as before.
-- `kolay login` and `kolay publish` give a package to the package site.
+- Packages have short names: `kolay add kanat`. A name stands for a GitHub repository in the list of kolaylang.com, and only versions that were approved there can be added.
+- `kolay add owner/repo` still takes any repository, but it warns that nobody has checked it.
+- `kolay inspect owner/repo` shows the versions of a package and what they ask for.
 - `kolay run file.kly -- args` is the same as `kolay run file.kly args`.
 - Clearer errors for `mut` before a field and for comparing a result with `none`.
 - The guide for language models explains what models got wrong in a first trial.

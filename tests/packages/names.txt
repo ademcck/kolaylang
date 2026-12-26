@@ -79,14 +79,16 @@ reader = ["files"]
 
 [[package]]
 source = "notes"
+repo = "carol/notes"
 version = "0.11.0"
-commit = "bc613b645ea7a2aef9e76779b58f3b52cf1a4a8d3731625e6e6a799198951c89"
+commit = "cd5a17f20f55a2bd66f8a7da5ff78200bee17c6c"
 hash = "sha256:bc613b645ea7a2aef9e76779b58f3b52cf1a4a8d3731625e6e6a799198951c89"
 
 [[package]]
 source = "reader"
+repo = "carol/reader"
 version = "1.0.0"
-commit = "86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c"
+commit = "129e6d3084879a66365517e5a19802f6547aeb31"
 hash = "sha256:86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c"
 
 [[package]]
@@ -102,7 +104,7 @@ print(notes.name())
 ---
 notes 0.11
 === clear cache
-=== damage notes 0.11.0
+=== damage carol notes v0.11.0
 === kolay run
 ---
 downloading: wing f785e69
@@ -119,7 +121,7 @@ exit 1
 === kolay run
 ---
 downloading: notes 0.11.0
-error[E0214]: the download of notes 0.11.0 is damaged or was changed on the way, so it was not used
+error[E0214]: the content of notes 0.11.0 is not what was approved, so it was not used
  --> main.kly:1:8
   |
 1 | import notes
@@ -127,12 +129,11 @@ error[E0214]: the download of notes 0.11.0 is damaged or was changed on the way,
 
 1 error found, the program was not run
 exit 1
-=== repair notes 0.11.0
-=== damage notes 0.11.0 down
+=== repair carol notes v0.11.0
+=== damage notes 0.11.0 blocked
 === kolay run
 ---
-downloading: notes 0.11.0
-error[E0214]: cannot download notes: notes 0.11.0 was taken down. It steals passwords
+error[E0214]: notes 0.11.0 was blocked, so it was not downloaded: It steals passwords
  --> main.kly:1:8
   |
 1 | import notes
@@ -140,9 +141,65 @@ error[E0214]: cannot download notes: notes 0.11.0 was taken down. It steals pass
 
 1 error found, the program was not run
 exit 1
+=== kolay add notes@0.11.0
+---
+notes 0.11.0 was blocked, so it was not downloaded: It steals passwords
+exit 1
+=== kolay update
+---
+notes 0.11.0 was blocked, so it was not downloaded: It steals passwords
+exit 1
+=== repair notes 0.11.0 blocked
+=== kolay install
+---
+downloading: notes 0.11.0
+downloading: reader 1.0.0
+3 package(s) ready
+=== damage notes 0.11.0 blocked
+=== kolay run
+---
+notes 0.11
+=== kolay update
+---
+notes: 0.11.0 was blocked: It steals passwords
+=== clear cache
+=== damage site
+=== kolay run
+---
+downloading: wing f785e69
+downloading: notes 0.11.0
+downloading: reader 1.0.0
+notes 0.11
+=== repair site
+=== kolay add notes@0.12.0
+---
+package 'notes' has no version named '0.12.0'
+exit 1
+=== kolay add notes@bc613b645ea7a2aef9e76779b58f3b52cf1a4a8d
+---
+package 'notes' has no version bc613b645ea7a2aef9e76779b58f3b52cf1a4a8d
+exit 1
+=== write kolay.lock
+[[package]]
+source = "notes"
+repo = "../../secret"
+version = "0.11.0"
+commit = "f785e6911ef4af9b2d85561f185b0ab21b931152"
+hash = "sha256:0"
+=== kolay run
+---
+error[E0214]: TMP/work/project/kolay.lock is damaged; delete it and it will be created again
+ --> main.kly:1:8
+  |
+1 | import notes
+  |        ^^^^^
+
+1 error found, the program was not run
+exit 1
+=== remove kolay.lock
 === kolay add nothing_here
 ---
-there is no package named 'nothing_here'. For the package of somebody on GitHub, write owner/repo
+there is no approved package named 'nothing_here'. To use a repo from GitHub that is not in the list, write owner/repo
 exit 1
 === kolay add Wrong-Name
 ---
@@ -152,4 +209,14 @@ exit 1
 === kolay add unknown
 ---
 cannot look for package 'unknown': GitHub answered with status 503
+exit 1
+=== kolay inspect carol/reader
+---
+{"repo":"carol/reader","tags":[{"commit":"129e6d3084879a66365517e5a19802f6547aeb31","version":"v1.0.0"}]}
+=== kolay inspect carol/reader@v1.0.0
+---
+{"about":"","commit":"129e6d3084879a66365517e5a19802f6547aeb31","folder":"TMP/cache/carol/reader/129e6d3084879a66365517e5a19802f6547aeb31","hash":"sha256:86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c","needs":["files"],"repo":"carol/reader","uses":[],"version":"v1.0.0"}
+=== kolay inspect notes
+---
+write owner/repo or owner/repo@version
 exit 1

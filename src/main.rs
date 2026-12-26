@@ -20,7 +20,6 @@ mod net;
 mod packs;
 mod parser;
 mod process;
-mod publish;
 mod runtime;
 mod setup;
 mod tasks;
@@ -41,13 +40,12 @@ Usage:
   kolay fmt file.kly [--check]      tidies up spacing and indentation
   kolay new name                    creates a project folder; inside it, 'kolay run' is enough
   kolay add name[@version]          adds a package, '--name x' gives it another name
-  kolay add owner/repo[@version]    adds the package of somebody on GitHub
+  kolay add owner/repo[@version]    adds a package from GitHub that nobody has checked
   kolay remove name                 removes the package
   kolay update [name]               moves packages to the newest compatible version
   kolay allow name permission       gives a package permission: files, net, process, env, c
   kolay install                     downloads the packages in kolay.toml
-  kolay login                       remembers the key of your account on kolaylang.com
-  kolay publish [--yes]             gives the package in this folder to everybody
+  kolay inspect owner/repo[@version]  shows what a package on GitHub is and asks for, as JSON
   kolay setup                       makes 'kolay' work in every folder
   kolay doc [name]                  shows what the libraries can do, for example: kolay doc http
   kolay lsp                         talks to editors, used by the VS Code extension
@@ -92,12 +90,7 @@ fn start() {
         ["update", rest @ ..] if let Some((a, None, allow)) = options(rest) && a.len() < 2 => done(packs::update(a.first().copied(), allow.unwrap_or(""))),
         ["allow", what, list] => done(packs::allow(what, list)),
         ["setup"] => done(std::env::current_exe().map_err(|e| format!("cannot find kolay: {e}")).and_then(|p| setup::run(p.parent().unwrap())).map(|t| println!("{t}"))),
-        ["login"] => done(publish::login()),
-        ["publish"] | ["publish", "--yes"] => done(publish::prepare().and_then(|(dir, p)| {
-            // What does not compile is not worth a version number that can never be used again.
-            build(&dir.join("lib.kly").to_string_lossy());
-            publish::send(p, args.len() == 2)
-        })),
+        ["inspect", what] => done(packs::inspect(what)),
         ["install"] => done(packs::install()),
         ["run", path, rest @ ..] => {
             // `kolay run file.kly -- args` is the same, many other tools need the `--`.
