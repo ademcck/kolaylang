@@ -1,5 +1,23 @@
 # Changes
 
+## Not released yet
+
+**Language**
+
+- A block after `or`: `let n = text.to_int() or { ... }`. Its last line is the value, or it leaves with `continue`, `return` and the like.
+- `{}` in text stays as it is, so `"{}"` is empty json.
+- `or stop("...")` works for every type.
+
+**Libraries**
+
+- **Changed:** `address()` of a connection now has the port too, `127.0.0.1:50312`, so that it tells two connections from one computer apart. It is still known after the other side has left. `host()` gives the address alone.
+
+**Tools**
+
+- `kolay run file.kly -- args` is the same as `kolay run file.kly args`.
+- Clearer errors for `mut` before a field and for comparing a result with `none`.
+- The guide for language models explains what models got wrong in a first trial.
+
 ## 0.8.0
 
 **Language**

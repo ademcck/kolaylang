@@ -1,0 +1,12 @@
+let a = "1".to_int() or {
+    print("x")  // E0202
+}
+let d = "1".to_int() or {  // E0202
+    print("x")
+    let y = 1
+}
+let b = "1".to_int() or {
+    "text"  // E0202
+}
+let c = "1".to_int()
+if c == none { print(1) }  // E0202

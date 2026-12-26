@@ -294,6 +294,9 @@ impl Parser {
             if self.is("pub") {
                 return Err(Diag::new("E0100", self.span(), "'pub' is not written inside a type").help("when the type itself is 'pub', its members are visible too").fix(self.span(), ""));
             }
+            if self.is("mut") {
+                return Err(Diag::new("E0100", self.span(), "a field has no 'mut'").help("every field can be changed if the variable that holds the value is made with 'let mut'").fix(self.span(), ""));
+            }
             if self.is("fn") { methods.push(self.fn_decl()?); } else if is_enum {
                 let (name, span) = self.name("a case name")?;
                 let mut fields = vec![];
@@ -590,6 +593,8 @@ impl Parser {
             self.bump();
             let rhs = if matches!(self.tok(), Tok::Key("return" | "fail" | "break" | "continue")) {
                 OrRhs::Jump(self.jump()?)
+            } else if self.is("{") {
+                OrRhs::Expr(self.braced()?)
             } else {
                 OrRhs::Expr(self.expr()?)
             };
@@ -935,7 +940,7 @@ impl Parser {
         Ok(Pat { kind, span: start.to(self.prev_span()) })
     }
 
-    /// The branch of an `if` that gives a value. Its last line is the value.
+    /// The branch of an `if`, or the block after `or`, that gives a value. Its last line is the value.
     fn braced(&mut self) -> R<Expr> {
         let start = self.span();
         let mut b = self.block()?;

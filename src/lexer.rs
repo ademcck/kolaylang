@@ -237,6 +237,12 @@ impl Lexer<'_> {
                 }
                 '{' => {
                     let inner = self.pos;
+                    // There is nothing to put in, so it can only be meant as text, such as empty json.
+                    if self.peek() == Some('}') {
+                        self.pos += 1;
+                        text.push_str("{}");
+                        continue;
+                    }
                     let mut depth = 1;
                     while depth > 0 {
                         match self.peek() {

@@ -1,0 +1,57 @@
+fn number(text: str) -> int => text.to_int() or {
+    print("bad {text}")
+    -1
+}
+fn find(id: int) -> List<str>? => if id == 1 { ["a", "b"] } else { none }
+fn save(good: bool) -> void! {
+    if !good {
+        fail "full"
+    }
+}
+fn first(id: int) -> str {
+    let l = find(id) or {
+        let why = "no {id}"
+        return why
+    }
+    return l.join("+")
+}
+print(number("5"))
+print(number("x"))
+print(first(1))
+print(first(2))
+for text in ["1", "x", "3"] {
+    let n = text.to_int() or {
+        print("skip {text}")
+        continue
+    }
+    print(n)
+}
+let l = find(3) or {
+    let mut made: List<str> = []
+    made.push("new")
+    made
+}
+print(l)
+let size = find(4) or {
+    if l.is_empty() {
+        ["none"]
+    } else {
+        l.clone()
+    }
+}
+print(size)
+save(false) or {
+    print("not saved")
+}
+save(true) or {
+    print("never")
+}
+let square = number(("9".to_int() or { 0 }).pow(2).to_base(10))
+print(square)
+let big = find(1) or stop("nothing")
+print(big.len())
+print(["1", "z"].map(t => t.to_int() or {
+    let other = 7
+    other * 2
+}))
+print("{} [{}] \{}")

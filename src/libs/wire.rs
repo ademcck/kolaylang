@@ -28,7 +28,7 @@ impl Write for &Sock {
 /// `rest` was received but not decrypted yet, because the program first has to read what came before it.
 struct Tls { at: Mutex<rustls::Connection>, rest: Mutex<Vec<u8>>, greeting: Mutex<()>, greeted: AtomicBool, sending: Mutex<()> }
 /// A connection, encrypted or not
-pub struct Wire { sock: Sock, tls: Option<Tls>, wait: Mutex<Option<Duration>> }
+pub struct Wire { sock: Sock, tls: Option<Tls>, wait: Mutex<Option<Duration>>, peer: Option<std::net::SocketAddr> }
 
 /// The certificates in a PEM text
 fn certificates(pem: &str) -> R<Vec<CertificateDer<'static>>> { CertificateDer::pem_slice_iter(pem.as_bytes()).collect::<Result<_, _>>().map_err(|e| format!("invalid certificate: {e}")) }
@@ -58,7 +58,8 @@ impl Wire {
     #[allow(irrefutable_let_patterns)]
     fn new(sock: Sock, tls: Option<rustls::Connection>) -> Wire {
         if let Sock::Tcp(s) = &sock { let _ = s.set_nodelay(true); }
-        Wire { sock, tls: tls.map(|c| Tls { at: Mutex::new(c), rest: Mutex::new(vec![]), greeting: Mutex::new(()), greeted: AtomicBool::new(false), sending: Mutex::new(()) }), wait: Mutex::new(None) }
+        let peer = match &sock { Sock::Tcp(s) => s.peer_addr().ok(), #[cfg(unix)] Sock::Unix(_) => None };
+        Wire { sock, peer, tls: tls.map(|c| Tls { at: Mutex::new(c), rest: Mutex::new(vec![]), greeting: Mutex::new(()), greeted: AtomicBool::new(false), sending: Mutex::new(()) }), wait: Mutex::new(None) }
     }
     pub fn connect(host: &str, port: i64, tls: bool, trust: &str, timeout: f64) -> R<Wire> {
         let bad = |e: String| format!("{host}:{port}: {e}");
@@ -101,7 +102,8 @@ impl Wire {
         both!(&self.sock, s => { let _ = s.shutdown(how); });
     }
     pub fn close(&self) { self.end(Shutdown::Both) }
-    fn address(&self) -> String { match &self.sock { Sock::Tcp(s) => s.peer_addr().map_or(String::new(), |a| a.ip().to_string()), #[cfg(unix)] Sock::Unix(_) => String::new() } }
+    /// The other side. It is asked for when the connection opens, because the system forgets it when the other side is gone.
+    fn peer(&self) -> Option<std::net::SocketAddr> { self.peer }
 
     /// Sends what the encryption has ready. The caller holds `sending`, so the pieces keep their order.
     fn pass_on(&self, t: &Tls) -> io::Result<()> {
@@ -384,7 +386,8 @@ native! { table:
     fn net_all(l: Obj<Link>) -> R<Vec<u8>> { flush(); let mut b = vec![]; lock(&l.from).read_to_end(&mut b).map_err(bad)?; Ok(b) }
     fn net_wait(l: Obj<Link>, seconds: f64) { l.wire.wait(seconds) }
     fn net_close(l: Obj<Link>) { l.wire.close() }
-    fn net_address(l: Obj<Link>) -> String { l.wire.address() }
+    fn net_address(l: Obj<Link>) -> String { l.wire.peer().map_or(String::new(), |a| a.to_string()) }
+    fn net_host(l: Obj<Link>) -> String { l.wire.peer().map_or(String::new(), |a| a.ip().to_string()) }
     fn net_lookup(host: &str) -> R<Vec<String>> {
         let mut v: Vec<String> = (host, 0u16).to_socket_addrs().map_err(|_| format!("{host}: the address was not found"))?.map(|a| a.ip().to_string()).collect();
         v.dedup();

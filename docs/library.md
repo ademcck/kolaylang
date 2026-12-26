@@ -1129,8 +1129,10 @@ struct net.Connection
     .timeout(self, seconds: float)
     // Ends the connection. It also ends when nobody holds it any more.
     .close(self)
-    // The address of the other side.
+    // The address and port of the other side, such as "127.0.0.1:50312". No two open connections have the same.
     .address(self) -> str
+    // The address of the other side without the port. Several connections from one computer have the same.
+    .host(self) -> str
 // Waits for others to connect
 struct net.Listener
     // Waits for the next connection.

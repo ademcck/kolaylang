@@ -3736,6 +3736,7 @@ impl<'a> Lower<'a> {
             ExprKind::None => match want {
                 Some(t @ Ty::Opt(_)) => Ok(Self::constant(Operand::Zero(t.clone()), t.clone())),
                 Some(Ty::Bad) => Err(Reported),
+                Some(t @ Ty::Res(..)) => { let s = self.show(t); self.err(Diag::new("E0202", e.span, format!("expected {s}, 'none' is not allowed here")).help(format!("'{s}' is a value or an error, never 'none'. Handle the error with 'or', for example: x or continue, or look at it with 'match'"))) }
                 Some(t) => { let s = self.show(t); self.err(Diag::new("E0202", e.span, format!("expected {s}, 'none' is not allowed here")).help(format!("if it can be missing, make the type '{s}?'"))) }
                 None => self.err(Diag::new("E0202", e.span, "the type of 'none' is unknown").help("write the type, for example: let x: int? = none")),
             },
@@ -4151,9 +4152,19 @@ impl<'a> Lower<'a> {
         let was_dead = self.dead;
         match r {
             OrRhs::Expr(e) => {
-                let v = self.expr_as(e, &t)?;
-                let op = self.own(v, e.span)?;
-                self.set_local(result, Rv::Use(op));
+                self.dead = false;
+                let v = self.branches(Branch::Expr(e), Some(&t))?;
+                // A block that leaves, or `stop`, gives no value.
+                if !self.dead {
+                    if v.ty == Ty::Void && t != Ty::Void {
+                        let s = self.show(&t);
+                        return self.err(Diag::new("E0202", e.span, format!("expected {s} after 'or', this gives no value"))
+                            .help("in a block after 'or', the last line is the value, or it leaves with 'return', 'break', 'continue' or 'fail'"));
+                    }
+                    let v = self.coerce(v, &t, e.span)?;
+                    let op = self.own(v, e.span)?;
+                    self.set_local(result, Rv::Use(op));
+                }
                 self.goto(end);
             }
             OrRhs::Jump(s) => { self.stmt_inner(s)?; self.goto(end); }

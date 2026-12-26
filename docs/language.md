@@ -161,7 +161,7 @@ match load("config.json") {
 - In a function that returns `T!`, `return value` is success and `fail` is an error. Success needs no wrapping.
 - `?`, `fail` and `return` in the braces of a short function belong to that function. If it is given to `map`, `filter` and the like, `?` and `fail` leave the function around it: `let numbers = lines.map(l => l.to_int()?)`
 - `?` passes an error or a missing value on to the caller: the error inside `T!`, `none` inside `T?`. If the two are mixed the compiler stops, and `x or fail "..."` is written.
-- `x or y` uses `y` if there is no value or an error. On the right there can also be `return`, `fail`, `break` or `continue`.
+- `x or y` uses `y` if there is no value or an error. On the right there can also be `return`, `fail`, `break` or `continue`, or a block in braces with several lines. The last line of the block is the value, unless the block leaves with one of these.
 - `or` is only for this. The logical operators are `&&`, `||` and `!`.
 - Code that leaves a possible error unused does not compile.
 - When `?` meets an error in the main file, the message and the line are printed and the program ends with code 1.

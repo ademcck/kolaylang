@@ -8,7 +8,7 @@ Kolay is a new language, so do not guess from other languages. If something is n
 
 1. Write the program.
 2. Run `kolay check main.kly --json`. Each error has a line, a message and usually a `help` or a ready `fix`. Correct all of them and check again. An empty list means that there are no errors.
-3. Run `kolay run main.kly`. `kolay test main.kly` runs the `test` blocks.
+3. Run `kolay run main.kly`, with arguments `kolay run main.kly add milk`. `kolay test main.kly` runs the `test` blocks.
 4. Run `kolay fmt main.kly` at the end.
 
 `kolay doc http` explains a library, `kolay doc List` a type.
@@ -20,14 +20,14 @@ Kolay is a new language, so do not guess from other languages. If something is n
 - Comments are `// ...` only. `/* */` does not exist.
 - Built-in libraries are **never imported**: write `json.parse(...)` directly. `import name` is only for your own files and for packages.
 - Text is joined only with `"{a}{b}"`. `+` and `+=` do not work on text. There are no format codes inside `{}`, use `"{x.format(2)}"` or `"{n}".pad_left(3)`.
-- A literal `{` in text is written `\{`. This matters for json, css and code inside text. In `r"..."` and `r"""..."""` nothing is special and `{x}` is not replaced.
+- A literal `{` in text is written `\{`, only the empty `{}` stays as it is. This matters for json, css and code inside text. In `r"..."` and `r"""..."""` nothing is special and `{x}` is not replaced.
 - `print` takes exactly one value: `print("{a} {b}")`.
 - Fields are always named when a struct is made: `User(name: "Ada")`. An enum case always has its type in front: `Color.red`.
-- `T?` may be missing, `T!` may be an error. Both have to be handled with `?`, `or`, `match`, or `if let` (only for `T?`). A check such as `if x != none` does not unwrap `x`.
+- `T?` may be missing, `T!` may be an error. Both have to be handled with `?`, `or`, `match`, or `if let` (only for `T?`). A check such as `if x != none` does not unwrap `x`, and a `T!` is never `none`.
 - Return and pass plain values where `T?` or `T!` is expected. `some(...)`, `ok(...)` and `err(...)` exist **only in `match` patterns**. An error is made with `fail "message"`.
 - `int` and `float` variables are not mixed: `float(n) * 1.5`. A constant such as `2` fits both. `int / int` drops the decimals.
 - Lists, maps, sets and what contains them have one owner. `let b = a` moves `a`. Write `a.clone()` if both are needed.
-- Functions do not see the variables of the main file. Pass them as parameters, or write `const LIMIT = 10`.
+- **Functions do not see the variables of the main file**, not even a `Shared`. Pass them as parameters: `fn add(total: Shared<int>, n: int)`, called with `add(total, 5)`. Only a `const LIMIT = 10` is seen everywhere. Short functions such as `x => x + n` do see the variables around them.
 - A name cannot be defined twice in the same block.
 - `&&`, `||` and `!` are the logical operators. `or` only gives a value to use when one is missing or failed.
 
@@ -176,9 +176,18 @@ for id in [1, 2] {
     let u = load(id) or continue                    // also: or return, or break
     print(u.name)                                   // -> Ada
 }
+for text in ["x", "7"] {
+    let n = text.to_int() or {                      // several lines: leave, or give a value in the last line
+        print("{text} is not a number")             // -> x is not a number
+        continue
+    }
+    print(n + 1)                                    // -> 8
+}
 let all = ["1", "2"].map(t => t.to_int()?)          // stops at the first error
 print(all.sum())                                    // -> 3
 ```
+
+`T?!` can fail and can also be missing, so it is unwrapped twice: `let line = c.read_line()? or break`, or without passing on the error `let line = (c.read_line() or none) or break`.
 
 At the top of the main file `?` prints the error and ends the program with code 1. A failure that nobody handles does not compile. Going past a list, dividing by zero and number overflow stop the program and cannot be caught.
 
@@ -211,7 +220,7 @@ print(teams[i].members.is_empty())                  // -> true
 - A list cannot be changed while a loop goes over it. Collect the changes first, or use `remove_if`.
 - `map` needs a function that gives a value. Use `for` if you only want to do something.
 
-**Traits and type parameters.** There is no inheritance and no `impl` block. The methods are inside the type.
+**Traits and type parameters.** There is no inheritance and no `impl` block. The methods are inside the type. A field has no `mut`, it can be changed when the variable is `let mut`.
 
 ```rust
 trait Shape {
@@ -255,6 +264,8 @@ let total = Shared(0)
 [1, 2, 3].parallel_map(n => total.with(mut t => t += n))
 print(total.get())                                  // -> 6
 ```
+
+A task with a name is waited for at the end of its block, so `let t = spawn work(x)` in a loop runs one after the other. To let them run at the same time write only `spawn work(x)`, or keep them in a list that was made before the loop.
 
 There is no `async` and no `await`. In a file `tools.kly`, `pub fn` can be used from others with `import tools` and `tools.half(4)`.
 
@@ -328,6 +339,8 @@ struct Args {
 let args: Args = cli.parse()
 for line in fs.lines(args.file)?.take(args.lines) { print(line) }
 ```
+
+With `cli.parse`, fields without a default are given by place and the others by name: `kolay run head.kly notes.txt --lines 5`. For the plain list use `env.args()`. It does not hold the name of the program, so `args[0]` is already the first argument.
 
 ## Not in the language
 
@@ -996,6 +1009,7 @@ struct net.Connection
     .timeout(self, seconds: float)
     .close(self)
     .address(self) -> str
+    .host(self) -> str
 struct net.Listener
     .accept(self) -> Connection!
     .port(self) -> int

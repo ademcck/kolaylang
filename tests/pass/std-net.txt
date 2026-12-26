@@ -1,6 +1,7 @@
 got one
 got two
 error: nothing came in time
+true
 127.0.0.1
 void
 error: 127.0.0.1:1: the connection was refused

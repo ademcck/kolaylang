@@ -90,6 +90,8 @@ fn start() {
         ["setup"] => done(std::env::current_exe().map_err(|e| format!("cannot find kolay: {e}")).and_then(|p| setup::run(p.parent().unwrap())).map(|t| println!("{t}"))),
         ["install"] => done(packs::install()),
         ["run", path, rest @ ..] => {
+            // `kolay run file.kly -- args` is the same, many other tools need the `--`.
+            let rest = rest.strip_prefix(&["--"]).unwrap_or(rest);
             let _ = runtime::ARGS.set(rest.iter().map(|s| s.to_string()).collect());
             let p = build(path);
             execute(&p, p.low.script, path);
