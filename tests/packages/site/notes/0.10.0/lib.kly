@@ -1,0 +1,3 @@
+import wing
+
+pub fn name() -> str => "notes 0.10 with {wing.name()}"

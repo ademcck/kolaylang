@@ -1,0 +1,155 @@
+=== kolay new project
+---
+project is ready. To run it:
+  cd project
+  kolay run
+=== folder project
+=== kolay add wing
+---
+downloading: wing f785e69
+added wing: wing f785e69
+to use it, write this at the top of your file: import wing
+it asks for no permissions: it cannot reach your files, the internet or other programs
+=== read kolay.toml
+---
+name = "project"
+
+[packages]
+wing = "wing@f785e6911ef4af9b2d85561f185b0ab21b931152"
+=== write main.kly
+import wing
+
+print(wing.name())
+=== kolay run
+---
+wing of Kolay
+=== kolay add notes@0.9.0
+---
+downloading: notes 0.9.0
+added notes: notes 0.9.0
+to use it, write this at the top of your file: import notes
+it asks for no permissions: it cannot reach your files, the internet or other programs
+=== kolay add notes
+---
+downloading: notes 0.10.0
+added notes: notes 0.10.0
+to use it, write this at the top of your file: import notes
+it asks for no permissions: it cannot reach your files, the internet or other programs
+=== write main.kly
+import notes
+
+print(notes.name())
+=== kolay run
+---
+notes 0.10 with wing of Kolay
+=== kolay add notes@v0.11.0
+---
+downloading: notes 0.11.0
+added notes: notes 0.11.0
+to use it, write this at the top of your file: import notes
+it asks for no permissions: it cannot reach your files, the internet or other programs
+=== kolay update
+---
+all packages are up to date
+=== kolay add reader
+---
+downloading: reader 1.0.0
+permission was not given, so nothing was changed. To give it, add this to the command: --allow files
+reader asks for these permissions:
+  files: read and write files on this computer
+exit 1
+=== kolay add reader --allow files
+---
+added reader: reader 1.0.0
+to use it, write this at the top of your file: import reader
+=== read kolay.toml
+---
+name = "project"
+
+[packages]
+wing = "wing@f785e6911ef4af9b2d85561f185b0ab21b931152"
+notes = "notes@0.11.0"
+reader = "reader@1.0.0"
+
+[allow]
+reader = ["files"]
+=== read kolay.lock
+---
+# This file is written by 'kolay'. Keep it with the project and do not edit it.
+
+[[package]]
+source = "notes"
+version = "0.11.0"
+commit = "bc613b645ea7a2aef9e76779b58f3b52cf1a4a8d3731625e6e6a799198951c89"
+hash = "sha256:bc613b645ea7a2aef9e76779b58f3b52cf1a4a8d3731625e6e6a799198951c89"
+
+[[package]]
+source = "reader"
+version = "1.0.0"
+commit = "86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c"
+hash = "sha256:86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c"
+
+[[package]]
+source = "wing"
+version = "f785e6911ef4af9b2d85561f185b0ab21b931152"
+commit = "f785e6911ef4af9b2d85561f185b0ab21b931152"
+hash = "sha256:77242037d5446d688c15f682707865de41250a09b6616e8a1a0bb47accc5737f"
+=== write main.kly
+import notes
+
+print(notes.name())
+=== kolay run
+---
+notes 0.11
+=== clear cache
+=== damage notes 0.11.0
+=== kolay run
+---
+downloading: wing f785e69
+downloading: notes 0.11.0
+error[E0214]: the content of package notes 0.11.0 does not match kolay.lock, so it was not used. The package may have been changed after release
+ --> main.kly:1:8
+  |
+1 | import notes
+  |        ^^^^^
+
+1 error found, the program was not run
+exit 1
+=== remove kolay.lock
+=== kolay run
+---
+downloading: notes 0.11.0
+error[E0214]: the download of notes 0.11.0 is damaged or was changed on the way, so it was not used
+ --> main.kly:1:8
+  |
+1 | import notes
+  |        ^^^^^
+
+1 error found, the program was not run
+exit 1
+=== repair notes 0.11.0
+=== damage notes 0.11.0 down
+=== kolay run
+---
+downloading: notes 0.11.0
+error[E0214]: cannot download notes: notes 0.11.0 was taken down. It steals passwords
+ --> main.kly:1:8
+  |
+1 | import notes
+  |        ^^^^^
+
+1 error found, the program was not run
+exit 1
+=== kolay add nothing_here
+---
+there is no package named 'nothing_here'. For the package of somebody on GitHub, write owner/repo
+exit 1
+=== kolay add Wrong-Name
+---
+cannot understand "Wrong-Name", write a name such as "color", "owner/repo" for the package of somebody on GitHub, or "./folder"
+exit 1
+=== damage ademcck unknown
+=== kolay add unknown
+---
+cannot look for package 'unknown': GitHub answered with status 503
+exit 1

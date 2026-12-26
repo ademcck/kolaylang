@@ -1,10 +1,10 @@
 === kolay install
 ---
-there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add owner/repo
+there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add name
 exit 1
 === kolay run
 ---
-there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add owner/repo
+there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add name
 exit 2
 === kolay add nobody/nothing
 ---
@@ -16,7 +16,7 @@ github.com/alice/kolay-color has no version or branch named '9.0.0'
 exit 1
 === kolay add color
 ---
-cannot understand "color", write "owner/repo" or "./folder"
+there is no package named 'color'. For the package of somebody on GitHub, write owner/repo
 exit 1
 === kolay add bob/empty
 ---
@@ -85,7 +85,7 @@ error[E0200]: 'lost.kly' was not found or cannot be read
   |
 3 | import lost
   |        ^^^^
-  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add owner/repo
+  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add name
 
 2 errors found, the program was not run
 exit 1

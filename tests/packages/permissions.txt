@@ -188,7 +188,7 @@ error[E0200]: 'hidden.kly' was not found or cannot be read
   |
 1 | import hidden
   |        ^^^^^^
-  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add owner/repo
+  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add name
 
 1 error found, the program was not run
 exit 1
@@ -259,11 +259,14 @@ Usage:
   kolay check file.kly [--json]     checks the code without running it
   kolay fmt file.kly [--check]      tidies up spacing and indentation
   kolay new name                    creates a project folder; inside it, 'kolay run' is enough
-  kolay add owner/repo[@version]    adds a package from GitHub, '--name x' gives it another name
+  kolay add name[@version]          adds a package, '--name x' gives it another name
+  kolay add owner/repo[@version]    adds the package of somebody on GitHub
   kolay remove name                 removes the package
   kolay update [name]               moves packages to the newest compatible version
   kolay allow name permission       gives a package permission: files, net, process, env, c
   kolay install                     downloads the packages in kolay.toml
+  kolay login                       remembers the key of your account on kolaylang.com
+  kolay publish [--yes]             gives the package in this folder to everybody
   kolay setup                       makes 'kolay' work in every folder
   kolay doc [name]                  shows what the libraries can do, for example: kolay doc http
   kolay lsp                         talks to editors, used by the VS Code extension

@@ -1,4 +1,6 @@
-//! Packages. A package is a GitHub repo with a `lib.kly` at its root, or a local folder.
+//! Packages. A package has a `lib.kly` at its root and comes from a local folder (`./color`), from somebody's
+//! GitHub repo (`alice/color`) or has a short name (`color`). Short names are looked up among the packages of
+//! Kolay's own GitHub account first, then on the package site. See `publish.rs` for the way to the site.
 //! What is wanted is in `kolay.toml`, the exact versions and content hashes are in `kolay.lock`.
 //! Installing a package only downloads files, none of its code runs meanwhile.
 use crate::diag::Span;
@@ -50,7 +52,7 @@ const POWERS: &[(&str, &str)] = &[
     ("env", "read the program's arguments and environment settings"),
     ("c", "run C code (cannot be checked, it can do anything on this computer)"),
 ];
-fn describe(p: &str) -> &'static str { POWERS.iter().find(|x| x.0 == p).map_or("do something unknown", |x| x.1) }
+pub fn describe(p: &str) -> &'static str { POWERS.iter().find(|x| x.0 == p).map_or("do something unknown", |x| x.1) }
 
 /// The permissions a library needs. Those that only work on values need none.
 fn needed_by(module: &str) -> &'static [&'static str] {
@@ -97,7 +99,7 @@ const EXTRA: &[&str] = &["tests", "test", "examples", "bench"];
 
 /// The permissions wanted by all files in the package. Example and test folders do not count
 /// unless the package itself imports them.
-fn pack_needs(dir: &Path) -> Vec<&'static str> {
+pub fn pack_needs(dir: &Path) -> Vec<&'static str> {
     fn walk(dir: &Path, depth: usize, all: bool, out: &mut Vec<&'static str>) {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
             let (p, name) = (e.path(), e.file_name());
@@ -172,7 +174,7 @@ impl Graph {
 }
 
 #[derive(Clone, PartialEq)]
-enum Dep { Folder(String), Repo { repo: String, version: String } }
+pub enum Dep { Folder(String), Repo { repo: String, version: String } }
 
 #[derive(Clone, PartialEq)]
 struct Locked { repo: String, version: String, commit: String, hash: String }
@@ -193,7 +195,7 @@ pub fn project(start: &Path) -> Option<PathBuf> {
     full.ancestors().find(|d| d.join(MANIFEST).is_file()).map(|d| d.to_path_buf())
 }
 
-fn manifest(dir: &Path) -> R<DocumentMut> {
+pub fn manifest(dir: &Path) -> R<DocumentMut> {
     let path = dir.join(MANIFEST);
     if !path.is_file() { return Ok(DocumentMut::new()); }
     parse_toml(&crate::read(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?, &path)
@@ -205,14 +207,14 @@ fn parse_toml(text: &str, path: &Path) -> R<DocumentMut> {
     })
 }
 
-fn deps(doc: &DocumentMut, dir: &Path) -> R<Vec<(String, Dep)>> {
+pub fn deps(doc: &DocumentMut, dir: &Path) -> R<Vec<(String, Dep)>> {
     let Some(t) = doc.get("packages") else { return Ok(vec![]) };
     let at = dir.join(MANIFEST);
     let t = t.as_table_like().ok_or_else(|| format!("{}: [packages] must be a section", at.display()))?;
     let mut out = vec![];
     for (name, v) in t.iter() {
         let bad = |e: String| format!("{}: '{name}': {e}", at.display());
-        let s = v.as_str().ok_or_else(|| bad("write \"owner/repo@version\"".into()))?;
+        let s = v.as_str().ok_or_else(|| bad("write \"name@version\" or \"owner/repo@version\"".into()))?;
         check_name(name).map_err(bad)?;
         let d = parse_dep(s).map_err(bad)?;
         if matches!(&d, Dep::Repo { version, .. } if version.is_empty()) { return Err(bad(format!("no version given; to find it and fill it in: kolay add {s}"))); }
@@ -224,19 +226,44 @@ fn deps(doc: &DocumentMut, dir: &Path) -> R<Vec<(String, Dep)>> {
 fn parse_dep(s: &str) -> R<Dep> {
     if s.starts_with('.') || s.contains('\\') || Path::new(s).is_absolute() { return Ok(Dep::Folder(s.replace('\\', "/"))); }
     let s = s.strip_prefix("https://github.com/").or(s.strip_prefix("github.com/")).unwrap_or(s);
+    let s = s.strip_prefix("https://kolaylang.com/packages/").or(s.strip_prefix("kolaylang.com/packages/")).unwrap_or(s);
     let (repo, version) = s.split_once('@').unwrap_or((s, ""));
     let repo = repo.trim_end_matches('/');
     let repo = repo.strip_suffix(".git").unwrap_or(repo);
     let ok = |p: &str| !p.is_empty() && !p.starts_with('.') && p.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c));
-    if repo.split('/').count() != 2 || !repo.split('/').all(ok) {
-        return Err(format!("cannot understand \"{s}\", write \"owner/repo\" or \"./folder\""));
+    if !is_site_name(repo) && (repo.split('/').count() != 2 || !repo.split('/').all(ok)) {
+        return Err(format!("cannot understand \"{s}\", write a name such as \"color\", \"owner/repo\" for the package of somebody on GitHub, or \"./folder\""));
     }
     if !version.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_.+/".contains(&c)) { return Err(format!("\"{version}\" is not a valid version name")); }
     Ok(Dep::Repo { repo: repo.into(), version: version.into() })
 }
 
+/// Short names are one word and names on GitHub have a `/`, so the two can never be mixed up.
+/// Only small letters, digits and `_`: it can be used in a program as it is, and no two names differ only in case.
+pub fn is_site_name(n: &str) -> bool { (2..=40).contains(&n.len()) && n.as_bytes()[0].is_ascii_lowercase() && n.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_') }
+
+/// The address of the package site. Another one can be set for tests or for a site of your own.
+pub fn site() -> String { std::env::var("KOLAY_SITE").ok().filter(|s| !s.is_empty()).unwrap_or("https://kolaylang.com".into()).trim_end_matches('/').to_string() }
+
+/// The GitHub account with the packages of Kolay itself. They are used by their short name.
+const HOME: &str = "ademcck";
+fn github() -> Option<String> { std::env::var("KOLAY_GITHUB").ok() }
+
+/// The package in messages
+fn from(repo: &str) -> String { if repo.contains('/') { format!("github.com/{repo}") } else { format!("package '{repo}'") } }
+
+fn full(repo: &str) -> String { if repo.contains('/') { repo.into() } else { format!("{HOME}/{repo}") } }
+
+/// Does Kolay's own account have a package with this short name? If this cannot be found out it is an error and
+/// not a no, otherwise a bad connection could decide whose package is used.
+fn is_home(name: &str) -> R<bool> {
+    let base = github().unwrap_or("https://github.com".into());
+    let (status, _) = net::download(&format!("{base}/{HOME}/{name}/raw/HEAD/lib.kly"), MAX_DOWNLOAD).map_err(|e| format!("cannot look for package '{name}': {e}"))?;
+    match status { 200 => Ok(true), 404 => Ok(false), _ => Err(format!("cannot look for package '{name}': GitHub answered with status {status}")) }
+}
+
 /// It must be usable as a name in a program and must not clash with built-in modules.
-fn check_name(n: &str) -> R<()> {
+pub fn check_name(n: &str) -> R<()> {
     let one = lexer::lex(n, 0, n.len()).is_ok_and(|t| matches!(&t[..], [a, ..] if matches!(&a.tok, Tok::Name(x) if x == n)));
     if !one { return Err(format!("'{n}' cannot be a package name, it must be a single word that starts with a letter")); }
     if lower::is_std(n) { return Err(format!("'{n}' is a built-in module of the language, give the package another name")); }
@@ -278,9 +305,9 @@ fn is_commit(s: &str) -> bool { matches!(s.len(), 40 | 64) && s.bytes().all(|c| 
 
 /// `v1.2.3` or `1.2.3`. Pre-releases (`v2.0.0-beta`) are lower than the release with the same number.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct Version([u64; 3], bool, String);
+pub struct Version([u64; 3], bool, String);
 
-fn version(s: &str) -> Option<Version> {
+pub fn version(s: &str) -> Option<Version> {
     let s = s.strip_prefix('v').unwrap_or(s);
     let s = s.split('+').next()?;
     let (n, pre) = s.split_once('-').map_or((s, ""), |(a, b)| (a, b));
@@ -298,19 +325,42 @@ fn line(v: &str) -> String {
     match version(v) { Some(Version([0, b, _], ..)) => format!("0.{b}"), Some(Version([a, ..], ..)) => a.to_string(), None => v.to_string() }
 }
 
-struct Refs { tags: Vec<(String, String)>, heads: Vec<(String, String)>, head: Option<String> }
+/// `old` are the versions their publisher has withdrawn. Who already uses one keeps it, nobody gets it as the newest.
+struct Refs { tags: Vec<(String, String)>, heads: Vec<(String, String)>, head: Option<String>, old: Vec<String> }
+
+/// The versions on the package site. In place of a commit they have the hash of their content.
+fn site_refs(name: &str) -> R<Refs> {
+    let at = from(name);
+    let (status, body) = net::download(&format!("{}/api/packages/{name}", site()), MAX_DOWNLOAD).map_err(|e| format!("{at}: {e}"))?;
+    if status == 404 { return Err(format!("there is no package named '{name}'. For the package of somebody on GitHub, write owner/repo")); }
+    if status != 200 { return Err(format!("{at}: the site answered with status {status}")); }
+    let odd = || format!("{at}: the response could not be understood");
+    let index: serde_json::Value = serde_json::from_slice(&body).map_err(|_| odd())?;
+    let mut out = Refs { tags: vec![], heads: vec![], head: None, old: vec![] };
+    for e in index["versions"].as_array().ok_or_else(odd)? {
+        let get = |k: &str| e[k].as_str().unwrap_or("");
+        let v = get("version").to_string();
+        // These become part of a folder path and an address.
+        let hash = get("hash").strip_prefix("sha256:").filter(|h| h.len() == 64 && is_commit(h)).ok_or_else(odd)?;
+        if version(&v).is_none() || !v.bytes().all(|c| c.is_ascii_alphanumeric() || b"-.".contains(&c)) { return Err(odd()); }
+        if e["withdrawn"] == true { out.old.push(v.clone()); }
+        out.tags.push((v, hash.into()));
+    }
+    Ok(out)
+}
 
 /// The tags and branches of the repo. This is git's own protocol, no GitHub account is needed.
 fn refs(repo: &str) -> R<Refs> {
-    let base = std::env::var("KOLAY_GITHUB").unwrap_or("https://github.com".into());
-    let (status, body) = net::download(&format!("{base}/{repo}.git/info/refs?service=git-upload-pack"), MAX_DOWNLOAD).map_err(|e| format!("github.com/{repo}: {e}"))?;
-    if matches!(status, 401 | 403 | 404) { return Err(format!("github.com/{repo} was not found. Check the name; private repositories are not supported yet")); }
-    if status != 200 { return Err(format!("github.com/{repo}: the site answered with status {status}")); }
-    parse_refs(&body).ok_or_else(|| format!("github.com/{repo}: the response could not be understood"))
+    let base = github().unwrap_or("https://github.com".into());
+    let at = from(repo);
+    let (status, body) = net::download(&format!("{base}/{}.git/info/refs?service=git-upload-pack", full(repo)), MAX_DOWNLOAD).map_err(|e| format!("{at}: {e}"))?;
+    if matches!(status, 401 | 403 | 404) { return Err(format!("{at} was not found. Check the name; private repositories are not supported yet")); }
+    if status != 200 { return Err(format!("{at}: the site answered with status {status}")); }
+    parse_refs(&body).ok_or_else(|| format!("{at}: the response could not be understood"))
 }
 
 fn parse_refs(mut b: &[u8]) -> Option<Refs> {
-    let mut out = Refs { tags: vec![], heads: vec![], head: None };
+    let mut out = Refs { tags: vec![], heads: vec![], head: None, old: vec![] };
     while !b.is_empty() {
         let n = usize::from_str_radix(std::str::from_utf8(b.get(..4)?).ok()?, 16).ok()?;
         if n == 0 { b = &b[4..]; continue; }
@@ -338,13 +388,13 @@ fn parse_refs(mut b: &[u8]) -> Option<Refs> {
 impl Refs {
     /// The newest release. Pre-releases are chosen only if there is nothing else.
     fn newest(&self, only: Option<&str>) -> Option<String> {
-        let good = self.tags.iter().filter_map(|t| Some((version(&t.0)?, &t.0))).filter(|t| only.is_none_or(|l| line(t.1) == l));
+        let good = self.tags.iter().filter(|t| !self.old.contains(&t.0)).filter_map(|t| Some((version(&t.0)?, &t.0))).filter(|t| only.is_none_or(|l| line(t.1) == l));
         good.max_by_key(|t| (t.0.1, t.0.clone())).map(|t| t.1.clone())
     }
     /// The version as written: a tag, a tag with its `v` forgotten, or a branch. Branches move, so they are turned into a commit number.
     fn exact(&self, v: &str) -> Option<String> {
         let tag = |n: &str| self.tags.iter().find(|t| t.0 == n).map(|t| t.0.clone());
-        tag(v).or_else(|| tag(&format!("v{v}"))).or_else(|| self.heads.iter().find(|h| h.0 == v).map(|h| h.1.clone())).or_else(|| is_commit(v).then(|| v.into()))
+        tag(v).or_else(|| tag(&format!("v{v}"))).or_else(|| tag(v.strip_prefix('v')?)).or_else(|| self.heads.iter().find(|h| h.0 == v).map(|h| h.1.clone())).or_else(|| is_commit(v).then(|| v.into()))
     }
 }
 
@@ -357,7 +407,7 @@ fn store() -> R<PathBuf> {
     Ok(base.ok_or("no folder found to store packages, set one with KOLAY_PACKAGES")?.join("kolay").join("packages"))
 }
 
-fn sha256(parts: &[(String, Vec<u8>)]) -> String {
+pub fn sha256(parts: &[(String, Vec<u8>)]) -> String {
     let mut c = ring::digest::Context::new(&ring::digest::SHA256);
     // The sizes are hashed too, so that the end of one file cannot be mixed with the start of the next.
     for (name, data) in parts {
@@ -395,11 +445,27 @@ fn unpack(data: &[u8]) -> R<Vec<(String, Vec<u8>)>> {
     Ok(out)
 }
 
-struct Fetcher { locks: Vec<Locked>, online: bool, seen: HashMap<String, Refs> }
+struct Fetcher { locks: Vec<Locked>, online: bool, seen: HashMap<String, Refs>, sites: HashMap<String, bool> }
+
+/// The site has the hash of the content in place of a commit, it is longer.
+fn is_site_mark(commit: &str) -> bool { commit.len() == 64 }
 
 impl Fetcher {
+    fn new(locks: Vec<Locked>, online: bool) -> Fetcher { Fetcher { locks, online, seen: HashMap::new(), sites: HashMap::new() } }
+
+    /// Does the package come from the site? A project stays with the place it got a package from. If the same name
+    /// appears in the other place later, nothing changes for it.
+    fn on_site(&mut self, repo: &str) -> R<bool> {
+        if repo.contains('/') { return Ok(false); }
+        if let Some(l) = self.locks.iter().find(|l| l.repo == repo) { return Ok(is_site_mark(&l.commit)); }
+        if let Some(s) = self.sites.get(repo) { return Ok(*s); }
+        let s = !is_home(repo)?;
+        self.sites.insert(repo.into(), s);
+        Ok(s)
+    }
+
     fn refs(&mut self, repo: &str) -> R<&Refs> {
-        if !self.seen.contains_key(repo) { let r = refs(repo)?; self.seen.insert(repo.into(), r); }
+        if !self.seen.contains_key(repo) { let r = if self.on_site(repo)? { site_refs(repo)? } else { refs(repo)? }; self.seen.insert(repo.into(), r); }
         Ok(&self.seen[repo])
     }
 
@@ -409,14 +475,16 @@ impl Fetcher {
         let missing = || format!("package {repo} is not downloaded, run 'kolay install'");
         let commit = match &known {
             Some(l) => l.commit.clone(),
-            None if is_commit(version) => version.into(),
+            None if is_commit(version) && !is_site_mark(version) => version.into(),
             None if !self.online => return Err(missing()),
             None => {
                 let r = self.refs(repo)?;
-                r.tags.iter().find(|t| t.0 == version).map(|t| t.1.clone()).ok_or_else(|| format!("github.com/{repo} has no version {version}"))?
+                r.exact(version).and_then(|v| r.tags.iter().find(|t| t.0 == v)).map(|t| t.1.clone()).ok_or_else(|| format!("{} has no version {version}", from(repo)))?
             }
         };
-        let dir = store()?.join(repo.to_lowercase()).join(&commit);
+        // An account on GitHub cannot have an @ in its name.
+        let on_site = !repo.contains('/') && is_site_mark(&commit);
+        let dir = if on_site { store()?.join("@site").join(repo) } else { store()?.join(full(repo).to_lowercase()) }.join(&commit);
         let sum = dir.with_extension("sum");
         let have = || std::fs::read_to_string(&sum).ok().filter(|_| dir.is_dir());
         let hash = match have() {
@@ -424,19 +492,23 @@ impl Fetcher {
             None => {
                 if !self.online { return Err(missing()); }
                 eprintln!("downloading: {repo} {}", short(version));
-                let base = std::env::var("KOLAY_GITHUB").unwrap_or("https://codeload.github.com".into());
-                let (status, data) = net::download(&format!("{base}/{repo}/tar.gz/{commit}"), MAX_DOWNLOAD).map_err(|e| format!("cannot download {repo}: {e}"))?;
+                let at = if on_site { format!("{}/api/packages/{repo}/{version}.tar.gz", site()) }
+                    else { format!("{}/{}/tar.gz/{commit}", github().unwrap_or("https://codeload.github.com".into()), full(repo)) };
+                let (status, data) = net::download(&at, MAX_DOWNLOAD).map_err(|e| format!("cannot download {repo}: {e}"))?;
+                // A version that was taken down says why.
+                if on_site && status == 410 { crate::publish::answer(status, &data).map_err(|e| format!("cannot download {repo}: {e}"))?; }
                 if status != 200 { return Err(format!("cannot download {repo}: the site answered with status {status}")); }
                 let files = unpack(&data).map_err(|e| format!("{repo}: {e}"))?;
                 let hash = sha256(&files);
                 // If the hash does not match, no file is written.
                 if let Some(l) = &known { matches_lock(l, &hash)?; }
+                if on_site && hash != format!("sha256:{commit}") { return Err(format!("the download of {repo} {version} is damaged or was changed on the way, so it was not used")); }
                 place(&dir, &sum, &files, &hash).map_err(|e| format!("cannot write {repo}: {e}"))?;
                 hash
             }
         };
         if let Some(l) = &known { matches_lock(l, &hash)?; }
-        if !dir.join("lib.kly").is_file() { return Err(format!("github.com/{repo} is not a package, it has no lib.kly file at its root")); }
+        if !dir.join("lib.kly").is_file() { return Err(format!("{} is not a package, it has no lib.kly file at its root", from(repo))); }
         Ok((Locked { repo: known.map_or(repo.into(), |l| l.repo), version: version.into(), commit, hash }, dir))
     }
 }
@@ -487,7 +559,7 @@ pub fn resolve(start: &Path, online: bool) -> R<Graph> {
 /// If several want the same package with different lowest versions, the newest of those is chosen.
 /// A newer version that nobody asked for does not come on its own.
 fn solve(dir: &Path, doc: &DocumentMut, online: bool) -> R<(Graph, Vec<Locked>)> {
-    let mut f = Fetcher { locks: read_lock(dir)?, online, seen: HashMap::new() };
+    let mut f = Fetcher::new(read_lock(dir)?, online);
     let allow = allowed(doc, dir)?;
     let mut chosen: HashMap<(String, String), String> = HashMap::new();
     loop {
@@ -624,7 +696,7 @@ pub fn add(what: &str, name: Option<&str>, allow: &str) -> R<()> {
     let dir = match project(&here()?) { Some(d) => d, None => here()? };
     let mut dep = parse_dep(what)?;
     let yes = powers(allow)?;
-    let mut f = Fetcher { locks: vec![], online: true, seen: HashMap::new() };
+    let mut f = Fetcher::new(read_lock(&dir)?, true);
     let base = match &mut dep {
         Dep::Folder(p) => {
             // The path is typed relative to the current folder and written relative to the project folder.
@@ -635,8 +707,8 @@ pub fn add(what: &str, name: Option<&str>, allow: &str) -> R<()> {
         }
         Dep::Repo { repo, version } => {
             let r = f.refs(repo)?;
-            *version = if version.is_empty() { r.newest(None).or(r.head.clone()).ok_or_else(|| format!("github.com/{repo} is an empty repository"))? }
-                else { r.exact(version).ok_or_else(|| format!("github.com/{repo} has no version or branch named '{version}'"))? };
+            *version = if version.is_empty() { r.newest(None).or(r.head.clone()).ok_or_else(|| if repo.contains('/') { format!("github.com/{repo} is an empty repository") } else { format!("{} has no version that can be used, all were withdrawn", from(repo)) })? }
+                else { r.exact(version).ok_or_else(|| format!("{} has no version{} named '{version}'", from(repo), if is_site_name(repo) { "" } else { " or branch" }))? };
             repo.split('/').next_back().unwrap().to_string()
         }
     };
@@ -689,7 +761,7 @@ pub fn update(only: Option<&str>, allow: &str) -> R<()> {
     let mut doc = manifest(&dir)?;
     let list = deps(&doc, &dir)?;
     if let Some(n) = only && !list.iter().any(|d| d.0 == n) { return Err(format!("kolay.toml has no package named '{n}'")); }
-    let mut f = Fetcher { locks: vec![], online: true, seen: HashMap::new() };
+    let mut f = Fetcher::new(read_lock(&dir)?, true);
     let mut said = vec![];
     for (name, d) in list {
         let Dep::Repo { repo, version: old } = d else { continue };
@@ -711,7 +783,7 @@ pub fn update(only: Option<&str>, allow: &str) -> R<()> {
     Ok(())
 }
 
-fn needed() -> R<PathBuf> { project(&here()?).ok_or_else(|| "there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add owner/repo".into()) }
+pub fn needed() -> R<PathBuf> { project(&here()?).ok_or_else(|| "there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add name".into()) }
 
 /// Prepares an empty project folder.
 pub fn new(name: &str) -> R<()> {

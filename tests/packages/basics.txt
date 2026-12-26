@@ -105,7 +105,7 @@ error[E0200]: 'color.kly' was not found or cannot be read
   |
 1 | import color
   |        ^^^^^
-  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add owner/repo
+  = help: for your own file, write the path relative to the main file's folder; for a package, add it first: kolay add name
 
 error[E0200]: 'color/tones.kly' was not found or cannot be read
  --> main.kly:3:8

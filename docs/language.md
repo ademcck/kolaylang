@@ -480,17 +480,19 @@ No library needs an `import`. `kolay doc` lists them and `kolay doc html` explai
 
 ### Packages
 
-A package is a GitHub repository with a `lib.kly` file at its root. Anyone who opens a repository and adds a tag such as `v1.0.0` has published a package.
+A package is a folder with a `lib.kly` file at its root. Packages with a short name are added with that name alone. Everybody can also share a package as a GitHub repository: open one and add a tag such as `v1.0.0`.
 
 ```sh
 kolay new trial           # a folder with kolay.toml and main.kly
-kolay add alice/color     # adds the newest version
+kolay add kanat           # adds the newest version of a package
+kolay add alice/color     # the same for the repository of somebody on GitHub
 kolay run                 # runs main.kly when no file is named
 ```
 
-- `import color` takes the `lib.kly` file of the package, `import color.tones` the file `tones.kly` in it. Only what is `pub` is visible. The name comes from the repository name without a leading `kolay-`, and `--name` changes it.
+- `import color` takes the `lib.kly` file of the package, `import color.tones` the file `tones.kly` in it. Only what is `pub` is visible. For a repository the name is the repository name without a leading `kolay-`, and `--name` changes it.
 - `kolay add alice/color@v1.2.0` adds an exact version, `kolay add ../color` a folder on your computer. For a repository without tags, its latest commit is used.
 - `kolay.toml` holds the lowest wanted versions. If several want the same package with different versions, the newest of those is used, and a newer version that nobody asked for does not come on its own. Versions with different major numbers (`v1` and `v2`) can live side by side.
+- A short name is looked up among the packages of Kolay itself first, then on kolaylang.com. `kolay.lock` remembers where a package came from, and the project stays with it.
 - `kolay update` moves to the newest compatible version and only announces a new major version. `kolay remove name` removes a package.
 - `kolay.lock` holds the exact commits and content hashes. If the downloaded content does not match, the package is not used. `kolay run` downloads missing packages itself, after that no internet is needed.
 - Adding a package only downloads files, none of its code runs meanwhile.

@@ -1,0 +1,5 @@
+name = "notes"
+version = "0.10.0"
+
+[packages]
+wing = "wing@f785e6911ef4af9b2d85561f185b0ab21b931152"

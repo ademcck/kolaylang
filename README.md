@@ -143,13 +143,13 @@ kolay test examples/grades.kly       runs the 'test' blocks
 kolay check examples/bad.kly         finds errors without running, --json for tools
 kolay fmt examples/todo.kly          tidies up spacing
 kolay build examples/shop.kly        makes a program file that works on its own
-kolay add owner/repo                 adds a package from GitHub
+kolay add name                       adds a package, owner/repo one from GitHub
 kolay doc html                       explains a library, without a name it lists all
 ```
 
 **Editors:** the [VS Code extension](editor/vscode) has colors, errors while typing, completion, go to definition, formatting and a run button. Other editors can use the same information through `kolay lsp`.
 
-**Packages:** a package is a GitHub repository with a `lib.kly` file at its root. It can only compute, everything else has to be allowed: `kolay add someone/weather --allow net`. Permissions limit what a package can reach, they do not prove that it is correct. See [the details](docs/language.md#package-permissions).
+**Packages:** `kolay add kanat` adds a package by its name, and `kolay add owner/repo` takes any GitHub repository with a `lib.kly` file at its root. It can only compute, everything else has to be allowed: `kolay add someone/weather --allow net`. Permissions limit what a package can reach, they do not prove that it is correct. See [the details](docs/language.md#package-permissions).
 
 ## Limits of this version
 

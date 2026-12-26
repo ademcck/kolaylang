@@ -628,7 +628,7 @@ import tools
 print(tools.half(10))
 ```
 
-Packages come from GitHub:
+Others have written packages you can use:
 
 ```sh
 kolay add someone/weather

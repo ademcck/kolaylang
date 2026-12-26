@@ -8,7 +8,7 @@ net/client.kly: with server.kly running, its output must equal client.txt.
 editor/x.txt: in every section, `kolay lsp` must give the expected answer to the editor's question.
 Some programs in pass are also built with `kolay build` and run.
 packages/x.txt: the commands in the sections run in order and must give the same answers. The packages come from
-repos/, through a fake GitHub on this computer.
+repos/ and site/, through a fake GitHub and a fake package site on this computer.
 process/x.kly: runs other programs and ends with code 7. browser/x.kly: the same with a
 browser, only if KOLAY_BROWSER names one. format/x.kly: after `kolay fmt` it must equal x.txt.
 The programs in pass are already formatted. docs/library.md must be what `kolay doc --markdown` prints, and docs/llm.md ends with its short form.
@@ -100,6 +100,27 @@ def editor(f):
     finally: watchdog.cancel(); p.kill()
     return "\n".join(bad)
 
+def shop(site, path, broken):
+    """The answers of the package site. A folder is a version, and one named 1.0.0-withdrawn is withdrawn."""
+    dir = site / path[0]
+    if not dir.is_dir(): return 404, None
+    files = lambda v: [(x.relative_to(v).as_posix(), x.read_bytes().replace(b"\r\n", b"\n")) for x in sorted(v.rglob("*")) if x.is_file()]
+    if len(path) == 1:
+        long = lambda b: len(b).to_bytes(8, "little") + b
+        mark = lambda v: "sha256:" + hashlib.sha256(b"".join(long(n.encode()) + long(b) for n, b in files(v))).hexdigest()
+        return 200, json.dumps({"name": path[0], "versions": [{"version": v.name.removesuffix("-withdrawn"), "hash": mark(v), "withdrawn": v.name.endswith("-withdrawn")} for v in sorted(dir.iterdir())]}).encode()
+    version = path[1].removesuffix(".tar.gz")
+    if f"{path[0]}/{version}/down" in broken: return 410, json.dumps({"detail": f"{path[0]} {version} was taken down. It steals passwords"}).encode()
+    v = next((v for v in dir.iterdir() if v.name.removesuffix("-withdrawn") == version), None)
+    if not v: return 404, None
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:gz") as t:
+        for n, b in files(v):
+            if f"{path[0]}/{version}" in broken: b += b"// changed\n"
+            info = tarfile.TarInfo(f"{path[0]}-{version}/{n}"); info.size = len(b)
+            t.addfile(info, io.BytesIO(b))
+    return 200, out.getvalue()
+
 def github(repos, broken):
     """A server that gives git tag lists and repo archives like GitHub does. The tags are the folder names."""
     commit = lambda v: hashlib.sha1(v.relative_to(repos).as_posix().encode()).hexdigest()
@@ -109,8 +130,12 @@ def github(repos, broken):
         def do_GET(self):
             path = self.path.partition("?")[0].strip("/").split("/")
             repo = repos / "/".join(path[:2]).removesuffix(".git")
-            data = None
-            if repo.is_dir() and path[2:] == ["info", "refs"]:
+            data, status = None, 200
+            if path[:2] == ["api", "packages"]: status, data = shop(repos.parent / "site", path[2:], broken)
+            elif path[2:] == ["raw", "HEAD", "lib.kly"]:
+                data = b"x" if repo.is_dir() and (sorted(repo.iterdir())[-1] / "lib.kly").is_file() else None
+                if "/".join(path[:2]) in broken: status, data = 503, b"x"
+            elif repo.is_dir() and path[2:] == ["info", "refs"]:
                 tags = sorted(repo.iterdir())
                 data = line("# service=git-upload-pack\n") + b"0000" + line(f"{commit(tags[-1])} HEAD\0ofs-delta symref=HEAD:refs/heads/main\n")
                 data += b"".join(line(f"{commit(t)} refs/{'heads' if t.name == 'main' else 'tags'}/{t.name}\n") for t in tags) + b"0000"
@@ -124,7 +149,7 @@ def github(repos, broken):
                         info = tarfile.TarInfo(f"{path[1]}-x/{'../../' if path[1] == 'traversal' else ''}{x.relative_to(v).as_posix()}"); info.size = len(b)
                         t.addfile(info, io.BytesIO(b))
                 data = out.getvalue()
-            self.send_response(200 if data else 404); self.send_header("Content-Length", str(len(data or b""))); self.end_headers()
+            self.send_response(status if data else 404); self.send_header("Content-Length", str(len(data or b""))); self.end_headers()
             self.wfile.write(data or b"")
     return Site
 
@@ -137,18 +162,20 @@ def packages(f):
     text = f.read_text("utf-8")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp).resolve(); cwd = tmp / "work"; cwd.mkdir()
-        e = dict(env, KOLAY_GITHUB=f"http://127.0.0.1:{port}", KOLAY_PACKAGES=str(tmp / "cache")); e.pop("KOLAY_LEAK_CHECK")
+        e = dict(env, KOLAY_GITHUB=f"http://127.0.0.1:{port}", KOLAY_SITE=f"http://127.0.0.1:{port}", XDG_CONFIG_HOME=str(tmp / "settings"), APPDATA=str(tmp / "settings"), KOLAY_PACKAGES=str(tmp / "cache")); e.pop("KOLAY_LEAK_CHECK")
         for part in re.split(r"^=== ", text, flags=re.M)[1:]:
             what, _, body = part.partition("\n")
             body = body.partition("---\n")[0] if body.startswith("---\n") or "\n---\n" in body else body
             verb, *a = what.split(); out = ""
             if verb == "kolay":
                 p = subprocess.run([*kolay, *a], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, env=e, timeout=60)
-                out = re.sub(r"^kolay [\d.]+,", "kolay VERSION,", (p.stderr + p.stdout).decode(), flags=re.M).replace("\r\n", "\n").replace("\\", "/").replace(tmp.as_posix(), "TMP") + (f"exit {p.returncode}\n" if p.returncode else "")
+                out = re.sub(r"^kolay [\d.]+,", "kolay VERSION,", (p.stderr + p.stdout).decode(), flags=re.M).replace("\r\n", "\n").replace("\\", "/").replace(tmp.as_posix(), "TMP").replace(f"127.0.0.1:{port}", "SITE") + (f"exit {p.returncode}\n" if p.returncode else "")
             elif verb == "folder": cwd = cwd / a[0]
             elif verb == "write": (cwd / a[0]).parent.mkdir(exist_ok=True); (cwd / a[0]).write_text(body, "utf-8")
             elif verb == "read": out = (cwd / a[0]).read_text("utf-8") if (cwd / a[0]).exists() else "missing\n"
             elif verb == "damage": broken.add("/".join(a))
+            elif verb == "repair": broken.discard("/".join(a))
+            elif verb == "remove": (cwd / a[0]).unlink()
             elif what == "clear cache": shutil.rmtree(tmp / "cache")
             elif what == "server off": server.shutdown(); server.server_close()
             elif what == "server on": server = make(port); threading.Thread(target=server.serve_forever, daemon=True).start()

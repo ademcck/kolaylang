@@ -14,6 +14,8 @@
 
 **Tools**
 
+- Packages have short names: `kolay add kanat`. For the package of somebody on GitHub, write `owner/repo` as before.
+- `kolay login` and `kolay publish` give a package to the package site.
 - `kolay run file.kly -- args` is the same as `kolay run file.kly args`.
 - Clearer errors for `mut` before a field and for comparing a result with `none`.
 - The guide for language models explains what models got wrong in a first trial.

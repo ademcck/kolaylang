@@ -1,0 +1,79 @@
+=== kolay publish
+---
+there is no kolay.toml here. For a new project: kolay new name, to add a package: kolay add name
+exit 1
+=== kolay new shapes
+---
+shapes is ready. To run it:
+  cd shapes
+  kolay run
+=== folder shapes
+=== write lib.kly
+pub fn area(side: float) -> float => side * side
+=== kolay publish
+---
+kolay.toml needs a version with three numbers: version = "0.1.0"
+exit 1
+=== write kolay.toml
+name = "http"
+version = "1.0.0"
+=== kolay publish
+---
+'http' is a built-in module of the language, give the package another name
+exit 1
+=== write kolay.toml
+name = "my-shapes"
+version = "1.0.0"
+=== kolay publish
+---
+the name in kolay.toml is "my-shapes", but a package name has 2 to 40 small letters, digits or _ and starts with a letter
+exit 1
+=== write kolay.toml
+name = "shapes"
+version = "01.0.0"
+=== kolay publish
+---
+kolay.toml needs a version with three numbers: version = "0.1.0"
+exit 1
+=== write kolay.toml
+name = "shapes"
+version = "1.0.0"
+=== kolay publish
+---
+kolay.toml needs one sentence that tells what the package does: about = "..."
+exit 1
+=== write kolay.toml
+name = "shapes"
+version = "1.0.0"
+about = "Areas"
+
+[packages]
+near = "../near"
+=== kolay publish
+---
+the package uses 'near' from the folder ../near, which others do not have. Publish it first and add it with: kolay add near
+exit 1
+=== write kolay.toml
+name = "shapes"
+version = "1.0.0"
+about = "Areas"
+=== kolay publish
+---
+you are not signed in at http://SITE. To do it: kolay login
+exit 1
+=== kolay login
+---
+this is not a key of the package site, it starts with kolay_
+exit 1
+=== write lib.kly
+pub fn area(side: float) -> float => nothing
+=== kolay publish
+---
+error[E0200]: 'nothing' is not defined
+ --> TMP/work/shapes/lib.kly:1:38
+  |
+1 | pub fn area(side: float) -> float => nothing
+  |                                      ^^^^^^^
+
+1 error found, the program was not run
+exit 1
