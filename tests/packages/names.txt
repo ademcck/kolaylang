@@ -216,6 +216,10 @@ exit 1
 === kolay inspect carol/reader@v1.0.0
 ---
 {"about":"","commit":"129e6d3084879a66365517e5a19802f6547aeb31","folder":"TMP/cache/carol/reader/129e6d3084879a66365517e5a19802f6547aeb31","hash":"sha256:86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c","needs":["files"],"repo":"carol/reader","uses":[],"version":"v1.0.0"}
+=== kolay inspect carol/notes@0.10.0
+---
+downloading: carol/notes v0.10.0
+{"about":"","commit":"3336d4a8c6f20c5bdcaec0fd3c27b1fbbbbc7bda","folder":"TMP/cache/carol/notes/3336d4a8c6f20c5bdcaec0fd3c27b1fbbbbc7bda","hash":"sha256:5c72948eb38c0e97541946a675d619f51d9c211ba0a836b9216956368d961593","needs":[],"repo":"carol/notes","uses":["wing@f785e6911ef4af9b2d85561f185b0ab21b931152"],"version":"v0.10.0"}
 === kolay inspect notes
 ---
 write owner/repo or owner/repo@version

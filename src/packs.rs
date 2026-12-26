@@ -797,7 +797,7 @@ pub fn inspect(what: &str) -> R<()> {
     let doc = manifest(&dir)?;
     let mut uses = vec![];
     for (_, d) in deps(&doc, &dir)? {
-        match d { Dep::Repo { repo, .. } => uses.push(repo), Dep::Folder(p) => return Err(format!("the package asks for a local folder ({p}), published packages cannot do that")) }
+        match d { Dep::Repo { repo, version } => uses.push(format!("{repo}@{version}")), Dep::Folder(p) => return Err(format!("the package asks for a local folder ({p}), published packages cannot do that")) }
     }
     let about = doc.get("about").and_then(|v| v.as_str()).unwrap_or("");
     println!("{}", serde_json::json!({ "repo": repo, "version": l.version, "commit": l.commit, "hash": l.hash, "needs": pack_needs(&dir), "uses": uses, "about": about, "folder": dir }));
