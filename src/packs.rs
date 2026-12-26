@@ -331,7 +331,7 @@ struct Refs { tags: Vec<(String, String)>, heads: Vec<(String, String)>, head: O
 /// The versions on the package site. In place of a commit they have the hash of their content.
 fn site_refs(name: &str) -> R<Refs> {
     let at = from(name);
-    let (status, body) = net::download(&format!("{}/api/packages/{name}", site()), MAX_DOWNLOAD).map_err(|e| format!("{at}: {e}"))?;
+    let (status, body) = net::download(&format!("{}/api/packages/{name}", site()), MAX_DOWNLOAD).map_err(|e| format!("{at} is not one of Kolay's own packages, and {} could not be asked: {e}", site()))?;
     if status == 404 { return Err(format!("there is no package named '{name}'. For the package of somebody on GitHub, write owner/repo")); }
     if status != 200 { return Err(format!("{at}: the site answered with status {status}")); }
     let odd = || format!("{at}: the response could not be understood");

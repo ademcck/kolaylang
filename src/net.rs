@@ -93,6 +93,8 @@ pub fn net_text(e: &ureq::Error) -> String {
 }
 pub fn conn_text(e: &std::io::Error) -> String {
     use std::io::ErrorKind::*;
+    // An unknown host has no kind of its own, and Windows describes it in the language of the system.
+    if matches!(e.raw_os_error(), Some(11001..=11004) if cfg!(windows)) || e.to_string().starts_with("failed to lookup address") { return "no site was found at this address".into(); }
     match e.kind() {
         ConnectionRefused => "the connection was refused".into(),
         ConnectionReset | ConnectionAborted | UnexpectedEof => "the connection was cut off".into(),
