@@ -10,6 +10,6 @@ got later
 error: localhost: the connection is already encrypted
 void
 error: example.com: invalid peer certificate: certificate not valid for name "example.com"; certificate is only valid for DnsName("localhost") or IpAddress(127.0.0.1)
-error: invalid peer certificate: certificate not valid for name "example.com"; certificate is only valid for DnsName("localhost") or IpAddress(127.0.0.1)
+not sent
 S
 error: localhost: something was received before the encryption that was not read

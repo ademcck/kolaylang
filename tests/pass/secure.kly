@@ -62,7 +62,8 @@ print(there.wait())
 let wrong = net.connect("127.0.0.1", later.port())?
 let nobody = spawn answer(later)
 print(wrong.encrypt("example.com", trust: own))
-print(wrong.send("secret\n"))
+// The words of this error depend on the system.
+print(match wrong.send("secret\n") { ok(_) => "sent", err(e) => "not sent" })
 nobody.wait() or {}
 // What came before the encryption must not look like a part of it.
 let open = net.listen(0)?
