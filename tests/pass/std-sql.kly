@@ -1,0 +1,36 @@
+/// A place
+struct Point {
+    /// How far right
+    x: int
+    y: float = 1.0
+}
+/// How it is painted
+enum Color {
+    red
+    /// Made by hand
+    mixed(parts: List<byte>)
+}
+struct Thing { name: str, at: Point?, color: Color, inside: List<Thing> = [], pair: (int, bool), more: Map<str, json.Value>, tags: Set<str> }
+
+fn show(q: sql.Query) => print(json.stringify(q))
+fn form<T>(value: T) -> json.Value => json.schema(T)
+fn count(q: sql.Query, more: List<sql.Query>) -> int => q.values.len() + more.map(m => m.values.len()).sum()
+const ALL = "select 1"
+
+// The values stay beside the text, whatever is in them.
+let evil = "x'; drop table users; --"
+show("name = {evil} and age > {5} or name like {"%{evil}%"}")
+show("{evil}{evil}")
+show(ALL)
+show(r"raw {x}")
+show("bytes {"Hi".to_bytes()} list {[1, 2]} struct {Point(x: 1)}")
+let missing: str? = none
+let q: sql.Query = "it''s {missing}"
+show(q)
+print(count("a {1}", ["b {2}{3}", "c"]))
+show(sql.Query(texts: [evil], values: []))
+
+print(json.schema(int))
+print(json.pretty(json.schema(Thing)))
+print(form([(1, "a")]))
+print(form(byte(1)))

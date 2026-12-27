@@ -49,3 +49,36 @@ print(s.wait())
 
 print(net.listen(0, certificate: "nothing"))
 print(net.connect("localhost", 1, trust: "nothing"))
+
+// Encryption that starts on an open connection
+let later = net.listen(0, certificate: own)?
+let there = spawn answer(later)
+let plain = net.connect("127.0.0.1", later.port())?
+plain.encrypt("localhost", trust: own)?
+plain.send("later\n")?
+print(plain.read_line()?)
+print(plain.encrypt("localhost", trust: own))
+print(there.wait())
+let wrong = net.connect("127.0.0.1", later.port())?
+let nobody = spawn answer(later)
+print(wrong.encrypt("example.com", trust: own))
+// The words of this error depend on the system.
+print(match wrong.send("secret\n") { ok(_) => "sent", err(e) => "not sent" })
+nobody.wait() or {}
+// What came before the encryption must not look like a part of it.
+let open = net.listen(0)?
+let pushed = spawn push(open)
+let early = net.connect("127.0.0.1", open.port())?
+print(early.read_exact(1)?.to_text()?)
+print(early.encrypt("localhost", trust: own))
+pushed.wait()?
+fn answer(l: net.Listener) -> void! {
+    let c = l.accept()?
+    let line = c.read_line()?
+    c.send("got {line or "nothing"}\n")?
+}
+fn push(l: net.Listener) -> void! {
+    let c = l.accept()?
+    c.send("Stoo early")?
+    c.read(1) or []
+}

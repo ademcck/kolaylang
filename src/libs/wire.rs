@@ -28,7 +28,7 @@ impl Write for &Sock {
 /// `rest` was received but not decrypted yet, because the program first has to read what came before it.
 struct Tls { at: Mutex<rustls::Connection>, rest: Mutex<Vec<u8>>, greeting: Mutex<()>, greeted: AtomicBool, sending: Mutex<()> }
 /// A connection, encrypted or not
-pub struct Wire { sock: Sock, tls: Option<Tls>, wait: Mutex<Option<Duration>>, peer: Option<std::net::SocketAddr> }
+pub struct Wire { sock: Sock, tls: OnceLock<Tls>, wait: Mutex<Option<Duration>>, peer: Option<std::net::SocketAddr> }
 
 /// The certificates in a PEM text
 fn certificates(pem: &str) -> R<Vec<CertificateDer<'static>>> { CertificateDer::pem_slice_iter(pem.as_bytes()).collect::<Result<_, _>>().map_err(|e| format!("invalid certificate: {e}")) }
@@ -59,8 +59,11 @@ impl Wire {
     fn new(sock: Sock, tls: Option<rustls::Connection>) -> Wire {
         if let Sock::Tcp(s) = &sock { let _ = s.set_nodelay(true); }
         let peer = match &sock { Sock::Tcp(s) => s.peer_addr().ok(), #[cfg(unix)] Sock::Unix(_) => None };
-        Wire { sock, peer, tls: tls.map(|c| Tls { at: Mutex::new(c), rest: Mutex::new(vec![]), greeting: Mutex::new(()), greeted: AtomicBool::new(false), sending: Mutex::new(()) }), wait: Mutex::new(None) }
+        let w = Wire { sock, peer, tls: OnceLock::new(), wait: Mutex::new(None) };
+        if let Some(c) = tls { w.secure(c); }
+        w
     }
+    fn secure(&self, c: rustls::Connection) -> bool { self.tls.set(Tls { at: Mutex::new(c), rest: Mutex::new(vec![]), greeting: Mutex::new(()), greeted: AtomicBool::new(false), sending: Mutex::new(()) }).is_ok() }
     pub fn connect(host: &str, port: i64, tls: bool, trust: &str, timeout: f64) -> R<Wire> {
         let bad = |e: String| format!("{host}:{port}: {e}");
         let wait = Duration::from_secs_f64(timeout.clamp(0.001, 1e6));
@@ -72,17 +75,22 @@ impl Wire {
                 Err(e) => last = conn_text(&e),
                 Ok(sock) => {
                     let Some(config) = &config else { return Ok(Wire::new(Sock::Tcp(sock), None)) };
-                    let name = rustls::pki_types::ServerName::try_from(host.to_string()).map_err(|_| bad("this is not a valid name for an encrypted connection".into()))?;
-                    let c = rustls::ClientConnection::new(config.clone(), name).map_err(|e| bad(e.to_string()))?;
-                    let w = Wire::new(Sock::Tcp(sock), Some(c.into()));
+                    let w = Wire::new(Sock::Tcp(sock), None);
                     w.wait(timeout.max(0.001));
-                    w.greet().map_err(|e| bad(conn_text(&e)))?;
+                    w.encrypt(host, config.clone()).map_err(bad)?;
                     w.wait(0.0);
                     return Ok(w);
                 }
             }
         }
         Err(bad(last))
+    }
+    /// From here on everything is encrypted, and the other side has shown that it is `host`.
+    fn encrypt(&self, host: &str, config: Arc<rustls::ClientConfig>) -> R<()> {
+        let name = rustls::pki_types::ServerName::try_from(host.to_string()).map_err(|_| "this is not a valid name for an encrypted connection")?;
+        let c = rustls::ClientConnection::new(config, name).map_err(|e| e.to_string())?;
+        if !self.secure(c.into()) { return Err("the connection is already encrypted".into()); }
+        self.greet().map_err(|e| conn_text(&e))
     }
     #[cfg(unix)]
     fn connect_file(path: &str) -> R<Wire> { UnixStream::connect(path).map(|s| Wire::new(Sock::Unix(s), None)).map_err(|e| format!("{path}: {}", conn_text(&e))) }
@@ -98,7 +106,7 @@ impl Wire {
     /// How long sending may wait for a side that does not read
     pub fn wait_send(&self, t: Duration) { both!(&self.sock, s => { let _ = s.set_write_timeout(Some(t)); }) }
     pub fn end(&self, how: Shutdown) {
-        if let Some(t) = &self.tls && let Ok(_turn) = t.sending.try_lock() { lock(&t.at).send_close_notify(); let _ = self.pass_on(t); }
+        if let Some(t) = self.tls.get() && let Ok(_turn) = t.sending.try_lock() { lock(&t.at).send_close_notify(); let _ = self.pass_on(t); }
         both!(&self.sock, s => { let _ = s.shutdown(how); });
     }
     pub fn close(&self) { self.end(Shutdown::Both) }
@@ -138,7 +146,7 @@ impl Wire {
     }
     /// Agrees on the encryption. A server does this at the first use, so that a slow visitor does not hold up the others.
     fn greet(&self) -> io::Result<()> {
-        let Some(t) = &self.tls else { return Ok(()) };
+        let Some(t) = self.tls.get() else { return Ok(()) };
         if t.greeted.load(Ordering::Acquire) { return Ok(()); }
         let _turn = lock(&t.greeting);
         let own = *lock(&self.wait);
@@ -155,7 +163,7 @@ impl Wire {
 }
 impl Read for &Wire {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let Some(t) = &self.tls else { return (&self.sock).read(buf) };
+        let Some(t) = self.tls.get() else { return (&self.sock).read(buf) };
         self.greet()?;
         loop {
             match lock(&t.at).reader().read(buf) { Err(e) if e.kind() == io::ErrorKind::WouldBlock => {} r => return r }
@@ -167,7 +175,7 @@ impl Read for &Wire {
 }
 impl Write for &Wire {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        let Some(t) = &self.tls else { return (&self.sock).write(buf) };
+        let Some(t) = self.tls.get() else { return (&self.sock).write(buf) };
         self.greet()?;
         let _turn = lock(&t.sending);
         let n = lock(&t.at).writer().write(buf)?;
@@ -358,6 +366,16 @@ impl Drop for Ws { fn drop(&mut self) { self.close(1000); self.wire.close(); } }
 
 native! { table:
     fn net_connect(host: &str, port: i64, tls: bool, trust: &str, timeout: f64) -> R<New<Link>> { flush(); Wire::connect(host, port, tls, trust, timeout).map(|w| New(Link::new(w))) }
+    fn net_encrypt(l: Obj<Link>, host: &str, trust: &str) -> R<()> {
+        flush();
+        let from = lock(&l.from);
+        // What is already here came unencrypted, so anyone on the way could have written it. Later it would look like a part of the safe connection.
+        let early = if from.buffer().is_empty() { Ok(()) } else { Err("something was received before the encryption that was not read".into()) };
+        let done = early.and_then(|_| client_config(trust)).and_then(|c| l.wire.encrypt(host, c));
+        // Nothing may go out unencrypted after this failed.
+        if done.is_err() { l.wire.close(); }
+        done.map_err(|e| format!("{host}: {e}"))
+    }
     fn net_connect_file(path: &str) -> R<New<Link>> { flush(); Wire::connect_file(path).map(|w| New(Link::new(w))) }
     fn net_listen(host: &str, port: i64, certificate: &str) -> R<New<Listener>> { flush(); Listener::open(host, port, certificate).map(New) }
     fn net_listen_file(path: &str) -> R<New<Listener>> { flush(); Listener::open_file(path).map(New) }

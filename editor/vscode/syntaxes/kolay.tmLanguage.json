@@ -47,7 +47,7 @@
     ] },
     "calls": { "patterns": [
       { "name": "support.function.builtin.kolay", "match": "(?<!\\.)\\b(print|input|int|float|byte|stop|assert)\\b(?=\\s*\\()" },
-      { "name": "support.class.kolay", "match": "(?<!\\.)\\b(base64|browser|bytes|cli|console|crypto|csv|date|env|fs|gzip|hash|html|http|json|jwt|log|mail|math|net|path|process|random|re|sqlite|stats|time|toml|url|uuid|ws|xml|yaml|zip)\\b(?=\\.)" },
+      { "name": "support.class.kolay", "match": "(?<!\\.)\\b(base64|browser|bytes|cli|console|crypto|csv|date|env|fs|gzip|hash|html|http|json|jwt|log|mail|math|net|path|process|random|re|sql|sqlite|stats|time|toml|url|uuid|ws|xml|yaml|zip)\\b(?=\\.)" },
       { "name": "entity.name.function.kolay", "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()" }
     ] },
     "names": { "name": "variable.other.kolay", "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b" },

@@ -273,7 +273,7 @@ pub fn lower(src: &Source, modules: &[Module], ide: bool) -> Lowered {
 
 const MODULES: &[&str] = &["json", "cli", "csv", "toml", "yaml"];
 /// Functions of `MODULES` whose result depends on the type it goes to
-const TYPED: &[(&str, &[&str])] = &[("json", &["parse", "stringify", "pretty", "value", "$param"]), ("csv", &["parse", "stringify"]), ("toml", &["parse", "stringify"]), ("yaml", &["parse", "stringify"])];
+const TYPED: &[(&str, &[&str])] = &[("json", &["parse", "stringify", "pretty", "value", "schema", "$param"]), ("csv", &["parse", "stringify"]), ("toml", &["parse", "stringify"]), ("yaml", &["parse", "stringify"])];
 /// Libraries written in the language itself
 pub const STD: &[(&str, &str)] = &[
     ("http", include_str!("std/http.kly")), ("process", include_str!("std/process.kly")), ("url", include_str!("std/url.kly")), ("console", include_str!("std/console.kly")),
@@ -281,7 +281,7 @@ pub const STD: &[(&str, &str)] = &[
     ("time", include_str!("std/time.kly")), ("date", include_str!("std/date.kly")),
     ("json", include_str!("std/json.kly")), ("html", include_str!("std/html.kly")), ("xml", include_str!("std/xml.kly")), ("hash", include_str!("std/hash.kly")), ("crypto", include_str!("std/crypto.kly")),
     ("jwt", include_str!("std/jwt.kly")), ("uuid", include_str!("std/uuid.kly")), ("base64", include_str!("std/base64.kly")), ("bytes", include_str!("std/bytes.kly")),
-    ("sqlite", include_str!("std/sqlite.kly")), ("gzip", include_str!("std/gzip.kly")), ("zip", include_str!("std/zip.kly")), ("stats", include_str!("std/stats.kly")),
+    ("sqlite", include_str!("std/sqlite.kly")), ("sql", include_str!("std/sql.kly")), ("gzip", include_str!("std/gzip.kly")), ("zip", include_str!("std/zip.kly")), ("stats", include_str!("std/stats.kly")),
     ("net", include_str!("std/net.kly")), ("ws", include_str!("std/ws.kly")), ("log", include_str!("std/log.kly")), ("mail", include_str!("std/mail.kly")), ("browser", include_str!("std/browser.kly")),
     ("re", include_str!("std/re.kly")), ("math", include_str!("std/math.kly")), ("random", include_str!("std/random.kly")),
 ];
@@ -3676,6 +3676,7 @@ impl<'a> Lower<'a> {
     // ---------------------------------------------------------------- expressions
 
     fn expr_as(&mut self, e: &Expr, ty: &Ty) -> R<Val> {
+        if self.is_query(ty) { return self.query(e, ty); }
         let v = self.expr(e, Some(ty))?;
         self.coerce(v, ty, e.span)
     }
@@ -5991,19 +5992,10 @@ impl<'a> Lower<'a> {
         let mut values = vec![];
         let sql = match &a.kind {
             ExprKind::Str(ps) => {
-                let mut sql = String::new();
-                for p in ps {
-                    match p {
-                        StrPart::Text(t) => sql.push_str(t),
-                        StrPart::Expr(e) => {
-                            if sql.matches('\'').count() % 2 == 1 {
-                                return self.err(Diag::new("E0217", e.span, "a value inside quotes would not be recognized").help("leave out the '' around it, the value is sent separately; for a part of a text: like {\"%{word}%\"}"));
-                            }
-                            values.push(e.clone());
-                            sql += &format!("?{}", values.len());
-                        }
-                    }
-                }
+                let (texts, given) = self.query_parts(ps)?;
+                values = given;
+                let mut sql = texts[0].clone();
+                for (i, t) in texts[1..].iter().enumerate() { sql += &format!("?{}{t}", i + 1); }
                 Self::text(&sql)
             }
             ExprKind::Name(n) if m != "raw" && !(self.lookup(n).is_none() && self.const_id(n).is_some()) => return self.not_sql(a.span),
@@ -6012,10 +6004,7 @@ impl<'a> Lower<'a> {
             _ => return self.not_sql(a.span),
         };
         let part = |kind: ExprKind| Expr { kind, span };
-        let list = part(ExprKind::List(values.into_iter().map(|v| {
-            let span = v.span;
-            Expr { kind: ExprKind::Call(Box::new(Expr { kind: ExprKind::Name("$param".into()), span }), vec![Arg { name: None, value: v, is_mut: false }]), span }
-        }).collect()));
+        let list = part(ExprKind::List(values));
         let db = self.expr(&part(ExprKind::Field(Box::new(o.clone()), "db".into())), None)?;
         let list = self.expr_as(&list, &Ty::List(Box::new(Ty::Str)))?;
         self.span = span;
@@ -6038,9 +6027,126 @@ impl<'a> Lower<'a> {
         if let Some(p) = self.json_problem(&ty, &mut vec![]) { let p = self.show(&p); return self.err(Diag::new("E0202", span, format!("{p} cannot be read from a database"))); }
         Ok(self.rt(res(ty.clone()), "rt_sqlite_read", vec![RtArg::Val(db.op), RtArg::Val(sql.op), RtArg::Val(list.op), RtArg::Val(Operand::Int((m == "one") as i64)), RtArg::Desc(ty)]))
     }
+    /// The text of a query around its values, and the values, each turned into json while the program runs
+    fn query_parts(&mut self, ps: &[StrPart]) -> R<(Vec<String>, Vec<Expr>)> {
+        let (mut texts, mut values, mut quotes) = (vec![String::new()], vec![], 0);
+        for p in ps {
+            match p {
+                StrPart::Text(t) => { quotes += t.matches('\'').count(); texts.last_mut().unwrap().push_str(t); }
+                StrPart::Expr(e) => {
+                    if quotes % 2 == 1 {
+                        return self.err(Diag::new("E0217", e.span, "a value inside quotes would not be recognized").help("leave out the '' around it, the value is sent separately; for a part of a text: like {\"%{word}%\"}"));
+                    }
+                    let span = e.span;
+                    values.push(Expr { kind: ExprKind::Call(Box::new(Expr { kind: ExprKind::Name("$param".into()), span }), vec![Arg { name: None, value: e.clone(), is_mut: false }]), span });
+                    texts.push(String::new());
+                }
+            }
+        }
+        Ok((texts, values))
+    }
+    /// `sql.Query`, the type of a query for databases that come as a package
+    fn is_query(&self, t: &Ty) -> bool { matches!(t, Ty::Struct(i) if self.types.structs[*i].name == "Query" && self.modules[self.structs[*i].module].std) }
+    /// A text written here becomes a query with its values beside it. A text made elsewhere never does.
+    fn query(&mut self, e: &Expr, ty: &Ty) -> R<Val> {
+        let ps = match &e.kind {
+            ExprKind::Str(ps) => ps.clone(),
+            ExprKind::Name(n) if self.lookup(n).is_none() && let Some(i) = self.const_id(n) && let ExprKind::Str(ps) = &self.consts[i].1.value.kind && ps.iter().all(|p| matches!(p, StrPart::Text(_))) => ps.clone(),
+            _ => {
+                let v = self.expr(e, Some(ty))?;
+                return if v.ty == Ty::Str { self.not_sql(e.span) } else { self.coerce(v, ty, e.span) };
+            }
+        };
+        let (texts, values) = self.query_parts(&ps)?;
+        let part = |kind: ExprKind| Expr { kind, span: e.span };
+        let texts = part(ExprKind::List(texts.into_iter().map(|t| part(ExprKind::Str(vec![StrPart::Text(t)]))).collect()));
+        let Ty::Struct(id) = *ty else { unreachable!() };
+        let given = |n: &str, value| Arg { name: Some(n.into()), value, is_mut: false };
+        self.construct(id, e, &[given("texts", texts), given("values", part(ExprKind::List(values)))], Some(ty), e.span)
+    }
     fn not_sql<T>(&mut self, span: Span) -> R<T> {
         self.err(Diag::new("E0217", span, "the query must be written here as a text, so that values cannot change its meaning")
             .help("put values into it with {}: db.query(\"select * from users where name = {name}\"); for a query made elsewhere there is db.raw(sql)"))
+    }
+
+    /// `json.schema(User)`: the form of a type, known before the program runs
+    fn schema_call(&mut self, a: &Expr, span: Span) -> R<Val> {
+        let name = match &a.kind {
+            ExprKind::Name(n) if self.lookup(n).is_none() => Some((None, n)),
+            ExprKind::Field(o, n) if self.module_of(o).is_some() => root_name(o).map(|m| (Some(m.to_string()), n)),
+            _ => None,
+        };
+        let Some((module, n)) = name else { return self.err(Diag::new("E0202", a.span, "the name of a type is expected here").help("for example: json.schema(User)")) };
+        let ty = self.ty(&TypeExpr { kind: TypeKind::Name(module, n.clone(), vec![]), span: a.span });
+        if ty == Ty::Bad { return Err(Reported); }
+        if let Some(p) = self.json_problem(&ty, &mut vec![]) { let p = self.show(&p); return self.err(Diag::new("E0202", a.span, format!("{p} cannot be written as json"))); }
+        let (mut used, mut done) = (vec![], vec![]);
+        let mut text = self.schema(&ty, "", &mut used);
+        // Types with a name are described once, so a type can contain itself.
+        while let Some(id) = used.iter().copied().find(|i| !done.iter().any(|(d, _)| d == i)) {
+            let s = self.schema_of(id, &mut used);
+            done.push((id, s));
+        }
+        if !done.is_empty() {
+            let defs: Vec<String> = done.iter().map(|(i, s)| format!("{}:{s}", quoted(&self.schema_name(*i, &used)))).collect();
+            text.pop();
+            text += &format!(",\"$defs\":{{{}}}}}", defs.join(","));
+        }
+        self.span = span;
+        let value = Ty::Struct(self.types.structs.iter().position(|s| s.name == crate::runtime::VALUE).expect("the json library is loaded"));
+        let v = self.rt(res(value.clone()), "rt_json_parse", vec![RtArg::Val(Self::text(&text).op), RtArg::Desc(value.clone())]);
+        Ok(self.sub(&v, 1, value))
+    }
+    /// The name of a type in the schema. A number is added if two files have a type with the same name.
+    fn schema_name(&self, id: usize, used: &[usize]) -> String {
+        let name = self.show(&Ty::Struct(id));
+        match used.iter().filter(|i| self.show(&Ty::Struct(**i)) == name).position(|i| *i == id) { Some(n) if n > 0 => format!("{name} {}", n + 1), _ => name }
+    }
+    /// `about`: the `///` lines of the field that has this type
+    fn schema(&self, t: &Ty, about: &str, used: &mut Vec<usize>) -> String {
+        let mut inner = |t: &Ty| self.schema(t, "", used);
+        let s = match t {
+            Ty::Int => "\"type\":\"integer\"".into(),
+            Ty::Float => "\"type\":\"number\"".into(),
+            Ty::Bool => "\"type\":\"boolean\"".into(),
+            Ty::Str => "\"type\":\"string\"".into(),
+            Ty::Byte => "\"type\":\"integer\",\"minimum\":0,\"maximum\":255".into(),
+            Ty::Box(t) => return self.schema(t, about, used),
+            Ty::Opt(t) => format!("\"anyOf\":[{},{{\"type\":\"null\"}}]", inner(t)),
+            Ty::List(t) => format!("\"type\":\"array\",\"items\":{}", inner(t)),
+            Ty::Tuple(ts) => format!("\"type\":\"array\",\"prefixItems\":[{}],\"items\":false,\"minItems\":{n},\"maxItems\":{n}", ts.iter().map(inner).collect::<Vec<_>>().join(","), n = ts.len()),
+            Ty::Map(k, v) if **v == Ty::Void => format!("\"type\":\"array\",\"items\":{},\"uniqueItems\":true", inner(k)),
+            Ty::Map(_, v) => format!("\"type\":\"object\",\"additionalProperties\":{}", inner(v)),
+            Ty::Struct(i) if self.types.structs[*i].name == crate::runtime::VALUE => String::new(),
+            Ty::Struct(i) => {
+                if !used.contains(i) { used.push(*i); }
+                format!("\"$ref\":{}", quoted(&format!("#/$defs/{}", self.schema_name(*i, used))))
+            }
+            _ => String::new(),
+        };
+        let about = if about.is_empty() { String::new() } else { format!("{}\"description\":{}", if s.is_empty() { "" } else { "," }, quoted(about)) };
+        format!("{{{s}{about}}}")
+    }
+    fn schema_of(&self, id: usize, used: &mut Vec<usize>) -> String {
+        let (d, t) = (self.structs[id].decl, &self.types.structs[id]);
+        let object = |ps: &[Param], ts: &[(String, Ty)], used: &mut Vec<usize>| {
+            let fields: Vec<String> = ps.iter().zip(ts).map(|(p, (n, t))| format!("{}:{}", quoted(n), self.schema(t, &self.doc(p.span), used))).collect();
+            // A missing field takes its default, or `none`.
+            let needed: Vec<String> = ps.iter().zip(ts).filter(|(p, (_, t))| p.default.is_none() && !matches!(t.seen(), Ty::Opt(_))).map(|(p, _)| quoted(&p.name)).collect();
+            format!("\"type\":\"object\",\"properties\":{{{}}},\"required\":[{}],\"additionalProperties\":false", fields.join(","), needed.join(","))
+        };
+        // The span of a type is its name, the lines are above the word before it.
+        let line = |at: Span| Span { start: self.src.text[..at.start as usize].rfind('\n').map_or(0, |i| i + 1) as u32, end: at.end };
+        let about = |at: Span| match self.doc(line(at)) { a if a.is_empty() => a, a => format!(",\"description\":{}", quoted(&a)) };
+        let s = match (&d.cases, &t.cases) {
+            (Some(cs), Some(ts)) => format!("\"anyOf\":[{}]", cs.iter().zip(ts).map(|(c, t)| {
+                let name = quoted(&c.name);
+                if t.fields.is_empty() { return format!("{{\"const\":{name}{}}}", about(c.span)); }
+                format!("{{\"type\":\"object\",\"properties\":{{{name}:{{{}}}}},\"required\":[{name}],\"additionalProperties\":false{}}}", object(&c.fields, &t.fields, used), about(c.span))
+            }).collect::<Vec<_>>().join(",")),
+            _ => object(&d.fields, &t.fields, used),
+        };
+        format!("{{{s}{}}}", about(d.span))
     }
 
     /// `json`, `csv`, `toml` and `yaml`: from text to a type and back
@@ -6053,6 +6159,7 @@ impl<'a> Lower<'a> {
         let (args, sep) = match args { [a, s] if m == "csv" && !s.is_mut && s.name.as_ref().is_none_or(|n| n == "separator") => (std::slice::from_ref(a), Some(&s.value)), _ => (args, None) };
         self.no_names(args, &format!("{m}.{f}"), 1, span)?;
         let a = &args[0].value;
+        if f == "schema" { return self.schema_call(a, span); }
         let v = if f == "parse" { self.expr_as(a, &Ty::Str)? } else { self.expr(a, None)? };
         let v = match sep { Some(s) => self.protect(a, v, &[s])?, None => v };
         let sep = match sep { Some(s) => self.expr_as(s, &Ty::Str)?.op, None => Self::text(",").op };
@@ -6094,6 +6201,8 @@ impl<'a> Lower<'a> {
         Ok(self.sub(&v, 1, Ty::Struct(id)))
     }
 }
+
+fn quoted(s: &str) -> String { let mut out = String::new(); crate::json::quote(&mut out, s); out }
 
 /// `db.one(...)` of `sqlite` decides by the wanted type if a missing row is an error, so it has to see the whole type.
 fn one_row(e: &Expr) -> bool {

@@ -19,6 +19,9 @@ pub struct Connection {
     fn read_all(self) -> List<byte>! => __net_all(self.c)
     /// How long reading may wait. 0 is without end.
     fn timeout(self, seconds: float) => __net_wait(self.c, seconds)
+    /// Encrypts the connection from here on and checks that the other side is 'host'. For protocols that agree on this after a few plain words, such as STARTTLS.
+    /// If it fails the connection is closed. For 'trust' see 'connect'.
+    fn encrypt(self, host: str, trust: str = "") -> void! => __net_encrypt(self.c, host, trust)
     /// Ends the connection. It also ends when nobody holds it any more.
     fn close(self) => __net_close(self.c)
     /// The address and port of the other side, such as "127.0.0.1:50312". No two open connections have the same.

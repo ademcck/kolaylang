@@ -1,0 +1,128 @@
+{"texts":["name = "," and age > "," or name like ",""],"values":["\"x'; drop table users; --\"","5","\"%x'; drop table users; --%\""]}
+{"texts":["","",""],"values":["\"x'; drop table users; --\"","\"x'; drop table users; --\""]}
+{"texts":["select 1"],"values":[]}
+{"texts":["raw {x}"],"values":[]}
+{"texts":["bytes "," list "," struct ",""],"values":["x4869","[1,2]","{\"x\":1,\"y\":1.0}"]}
+{"texts":["it''s ",""],"values":["null"]}
+3
+{"texts":["x'; drop table users; --"],"values":[]}
+{"type":"integer"}
+{
+  "$ref": "#/$defs/Thing",
+  "$defs": {
+    "Thing": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "inside": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Thing"
+          }
+        },
+        "pair": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "more": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "name",
+        "color",
+        "pair",
+        "more",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "Point": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "description": "How far right"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x"
+      ],
+      "additionalProperties": false,
+      "description": "A place"
+    },
+    "Color": {
+      "anyOf": [
+        {
+          "const": "red"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mixed": {
+              "type": "object",
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  }
+                }
+              },
+              "required": [
+                "parts"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mixed"
+          ],
+          "additionalProperties": false,
+          "description": "Made by hand"
+        }
+      ],
+      "description": "How it is painted"
+    }
+  }
+}
+{"type":"array","items":{"type":"array","prefixItems":[{"type":"integer"},{"type":"string"}],"items":false,"minItems":2,"maxItems":2}}
+{"type":"integer","minimum":0,"maximum":255}
