@@ -157,10 +157,12 @@ native! { table:
     fn fs_current_dir() -> R<String> { std::env::current_dir().map(|p| text(&p)).map_err(|e| format!("cannot find the current folder: {}", io_text(&e))) }
     fn fs_absolute(path: &str) -> R<String> { std::path::absolute(path).map(|p| text(&normalize(&p))).map_err(fail("find", path)) }
     fn fs_temp_dir() -> R<String> {
+        // A web page has no such folder, and asking for it there ends the program.
+        if cfg!(target_family = "wasm") { return Err("cannot create a temporary folder: a web page has no files".into()); }
         let base = std::env::temp_dir();
         for _ in 0..100 {
             let p = base.join(format!("kolay-{:016x}", crate::runtime::random()));
-            #[cfg_attr(windows, allow(unused_mut))] let mut b = std::fs::DirBuilder::new();
+            #[cfg_attr(not(unix), allow(unused_mut))] let mut b = std::fs::DirBuilder::new();
             // Other users of the computer cannot look inside.
             #[cfg(unix)]
             std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);

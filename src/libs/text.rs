@@ -30,7 +30,7 @@ native! { table:
     fn text_last_index(t: &str, part: &str) -> Option<i64> { t.rfind(part).map(|i| position(t, i)) }
     fn text_count(t: &str, part: &str) -> i64 { if part.is_empty() { 0 } else { t.matches(part).count() as i64 } }
     fn text_repeat(t: &str, times: i64) -> String {
-        if t.len().checked_mul(times.max(0) as usize).is_none_or(|n| n > 1 << 40) { die("program stopped: the repeated text does not fit in memory", 0) }
+        if t.len().checked_mul(times.max(0) as usize).is_none_or(|n| n as u64 > 1 << 40) { die("program stopped: the repeated text does not fit in memory", 0) }
         t.repeat(times.max(0) as usize)
     }
     fn text_pad(t: &str, width: i64, with: &str, side: i64) -> String {
