@@ -1,12 +1,16 @@
 {
   "name": "kolay",
   "displayName": "Kolay",
-  "description": "Highlighting, live errors, completion, formatting and running for the Kolay language",
+  "description": "Highlighting, live errors, completion, formatting and running for the Kolay programming language",
   "version": "0.9.0",
   "publisher": "kolay-lang",
-  "private": true,
   "license": "MIT OR Apache-2.0",
   "icon": "icon.png",
+  "galleryBanner": { "color": "#1e1e1e", "theme": "dark" },
+  "homepage": "https://kolaylang.com",
+  "repository": { "type": "git", "url": "https://github.com/ademcck/kolaylang.git", "directory": "editor/vscode" },
+  "bugs": { "url": "https://github.com/ademcck/kolaylang/issues" },
+  "keywords": ["kolay", "kly", "language", "compiler", "programlama dili", "türkçe"],
   "engines": { "vscode": "^1.82.0" },
   "categories": ["Programming Languages", "Formatters", "Linters"],
   "main": "./dist/extension.js",
@@ -39,12 +43,12 @@
     "configuration": {
       "title": "Kolay",
       "properties": {
-        "kolay.path": { "type": "string", "default": "", "scope": "machine-overridable", "description": "Path of the kolay program to use. If empty, the one inside the extension is used." }
+        "kolay.path": { "type": "string", "default": "", "scope": "machine-overridable", "description": "Path of the kolay program to use. If empty, the installed one is used, and if there is none, the one inside the extension." }
       }
     },
     "configurationDefaults": { "[kolay]": { "editor.formatOnSave": true, "editor.tabSize": 4, "editor.insertSpaces": true, "editor.wordBasedSuggestions": "off" } }
   },
   "activationEvents": [],
   "scripts": { "build": "esbuild extension.js --bundle --platform=node --external:vscode --minify --outfile=dist/extension.js" },
-  "devDependencies": { "@vscode/vsce": "^3.0.0", "esbuild": "^0.25.0", "vscode-languageclient": "^9.0.1", "vscode-oniguruma": "^2.0.1", "vscode-textmate": "^9.1.0" }
+  "devDependencies": { "@vscode/vsce": "^4.1.1", "esbuild": "^0.25.0", "vscode-languageclient": "^9.0.1", "vscode-oniguruma": "^2.0.1", "vscode-textmate": "^9.1.0" }
 }

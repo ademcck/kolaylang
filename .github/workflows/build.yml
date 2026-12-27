@@ -37,6 +37,8 @@ jobs:
           key: ${{ matrix.name }}-${{ hashFiles('Cargo.lock') }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - run: $(command -v python3 || echo python) tests/run.py target/$EXE
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
       - name: Pack
         run: |
           name=kolay-${{ matrix.name }}
@@ -48,6 +50,8 @@ jobs:
           case ${{ matrix.name }} in windows-x64) t=win32-x64 ;; macos-arm64) t=darwin-arm64 ;; *) t=${{ matrix.name }} ;; esac
           sh package.sh ../../target/$EXE $t
           mv ../kolay-$t.vsix "../../out/kolay-vscode-${{ matrix.name }}.vsix"
+          # Without the program inside, for systems that have no ready file
+          if [ $t = linux-x64 ]; then sh package.sh; mv ../kolay-any.vsix ../../out/kolay-vscode-any.vsix; fi
       - uses: actions/upload-artifact@v7
         with: { name: "${{ matrix.name }}", path: out }
 

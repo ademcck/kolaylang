@@ -18,7 +18,7 @@ goto end
 echo VS Code was not found. Install it from https://code.visualstudio.com and run this again.
 goto end
 :unbuilt
-echo kolay-win32-x64.vsix is not in this folder. Build it first, see editor\vscode\README.md.
+echo kolay-win32-x64.vsix is not in this folder. Build it first, see CONTRIBUTING.md.
 goto end
 :failed
 echo.

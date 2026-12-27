@@ -39,3 +39,16 @@ What you contribute is under both licenses of the project, unless you say otherw
 ## Making a release
 
 Change the version in `Cargo.toml` and `editor/vscode/package.json`, write the changes at the top of `CHANGELOG.md`, and push a tag such as `v0.8.0`. The files to download are built, tested and added on their own.
+
+When the release is there, start the `publish` workflow with the same tag. It puts the VS Code extension into the Marketplace.
+
+## The VS Code extension
+
+It needs Node.js 22. In `editor/vscode`:
+
+```
+npm install
+sh package.sh ../../target/release/kolay linux-x64
+```
+
+This writes `editor/kolay-linux-x64.vsix`. On Windows use `kolay.exe` and `win32-x64`, then double-click `editor\install.cmd`. Without arguments `package.sh` writes `kolay-any.vsix`, which has no `kolay` inside and uses the installed one.

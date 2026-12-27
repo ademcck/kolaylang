@@ -1,22 +1,32 @@
 # Kolay for VS Code
 
-- Colors
-- Shows errors while you type and applies ready fixes with `Ctrl+.`
-- Shows the type and description of a name when you hover over it
-- `F12` goes to the definition, `Shift+F12` lists where it is used
-- Suggests what can be written after a dot
-- Tidies up spaces and indentation when you save
-- The triangle at the top right or `Ctrl+F5` runs the program, and the menu next to it has tests and building
+Everything for writing [Kolay](https://kolaylang.com), a programming language that is short to write, fast to run and hard to break. *Kolay* means "easy" in Turkish.
 
-The `kolay` program is inside the extension, there is nothing else to install. To use one you built yourself, write its path in the `kolay.path` setting.
+![A Kolay program with an error message under the mouse and its output in the terminal](https://raw.githubusercontent.com/ademcck/kolaylang/main/docs/images/vscode.png)
 
-## Building the extension
+- **Errors while you type**, with ready fixes on `Ctrl+.`
+- **Suggestions** for what can be written after a dot
+- **Types and descriptions** when you hover over a name
+- **Go to the definition** with `F12`, and `Shift+F12` lists where a name is used
+- **Run** with the triangle at the top right or `Ctrl+F5`, and the menu next to it has tests and building
+- **Tidy code:** spaces and indentation are put right when you save
+- **Colors**, also for Kolay code in Markdown files
 
-Needs Node.js. In this folder:
+## Start
+
+Install the extension, make a file called `hello.kly`, write this and press `Ctrl+F5` (`Cmd+F5` on a Mac):
 
 ```
-npm install
-sh package.sh ../../target/release/kolay linux-x64
+let names = ["Ada", "Bob"]
+for name in names { print("Hello {name}") }
 ```
 
-This writes `editor/kolay-linux-x64.vsix`. On Windows use `kolay.exe` and `win32-x64`, then double-click `editor\install.cmd`.
+On Windows and Linux (x64), Linux (ARM64) and Macs with Apple silicon there is nothing else to install, because the `kolay` program is inside the extension. To use `kolay` in terminals too, or on another system, [install it](https://kolaylang.com/download).
+
+An installed `kolay` is used before the one inside the extension, so the editor and your terminal always agree. To use a certain one, write its path in the `kolay.path` setting.
+
+## Learn more
+
+[Guide](https://github.com/ademcck/kolaylang/blob/main/docs/guide.md) · [Libraries](https://github.com/ademcck/kolaylang/blob/main/docs/library.md) · [Examples](https://github.com/ademcck/kolaylang/tree/main/examples) · [Report a problem](https://github.com/ademcck/kolaylang/issues)
+
+Kolay is young and the language can still change. How to build this extension is in [CONTRIBUTING.md](https://github.com/ademcck/kolaylang/blob/main/CONTRIBUTING.md).

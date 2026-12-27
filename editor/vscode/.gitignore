@@ -2,3 +2,8 @@ node_modules/
 dist/
 bin/
 *.vsix
+# Copied by package.sh
+LICENSE.txt
+LICENSE-APACHE
+THIRD-PARTY.txt
+CHANGELOG.md

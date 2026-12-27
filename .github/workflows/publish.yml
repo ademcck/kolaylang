@@ -1,0 +1,30 @@
+# Puts the VS Code extension of a finished release into the Visual Studio Marketplace. Started by hand.
+# There is no token: the Marketplace trusts this file, by the policy under "Trusted Publishing" at
+# https://marketplace.visualstudio.com/manage. If this file gets another name, the policy has to change too.
+name: publish
+run-name: publish ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "The release, such as v0.10.0", required: true }
+permissions: {}
+
+jobs:
+  marketplace:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    defaults: { run: { working-directory: editor/vscode } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - name: Get the packages of the release
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}" }
+        run: |
+          gh release download "$TAG" --dir out --pattern 'kolay-vscode-*.vsix' --pattern checksums.txt
+          cd out
+          grep ' [ *]*kolay-vscode-' checksums.txt | sha256sum --check --strict
+          [ "$(ls *.vsix | wc -l)" = 5 ] || { echo "a package is missing"; exit 1; }
+      # Can be run again: what is already there is left out.
+      - run: npx vsce publish --oidc --skip-duplicate --packagePath out/*.vsix
