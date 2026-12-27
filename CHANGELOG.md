@@ -1,6 +1,6 @@
 # Changes
 
-## Not released yet
+## 0.9.0
 
 **Language**
 
@@ -16,6 +16,7 @@
 
 - Packages have short names: `kolay add kanat`. A name stands for a GitHub repository in the list of kolaylang.com, and only versions that were approved there can be added.
 - `kolay add owner/repo` still takes any repository, but it warns that nobody has checked it.
+- A version that turns out to be harmful can be blocked. It is not downloaded any more, and `kolay add`, `update` and `install` warn the projects that have it.
 - `kolay inspect owner/repo` shows the versions of a package and what they ask for.
 - `kolay run file.kly -- args` is the same as `kolay run file.kly args`.
 - Clearer errors for `mut` before a field and for comparing a result with `none`.

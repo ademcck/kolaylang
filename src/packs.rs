@@ -249,22 +249,10 @@ fn is_site_name(n: &str) -> bool { (2..=40).contains(&n.len()) && n.as_bytes()[0
 /// The address of the package site. Another one can be set for tests or for a site of your own.
 fn site() -> String { std::env::var("KOLAY_SITE").ok().filter(|s| !s.is_empty()).unwrap_or("https://kolaylang.com".into()).trim_end_matches('/').to_string() }
 
-/// The GitHub account with the packages of Kolay itself. They are used by their short name.
-const HOME: &str = "ademcck";
 fn github() -> Option<String> { std::env::var("KOLAY_GITHUB").ok() }
 
 /// The package in messages
 fn from(repo: &str) -> String { if repo.contains('/') { format!("github.com/{repo}") } else { format!("package '{repo}'") } }
-
-fn full(repo: &str) -> String { if repo.contains('/') { repo.into() } else { format!("{HOME}/{repo}") } }
-
-/// Does Kolay's own account have a package with this short name? If this cannot be found out it is an error and
-/// not a no, otherwise a bad connection could decide whose package is used.
-fn is_home(name: &str) -> R<bool> {
-    let base = github().unwrap_or("https://github.com".into());
-    let (status, _) = net::download(&format!("{base}/{HOME}/{name}/raw/HEAD/lib.kly"), MAX_DOWNLOAD).map_err(|e| format!("cannot look for package '{name}': {e}"))?;
-    match status { 200 => Ok(true), 404 => Ok(false), _ => Err(format!("cannot look for package '{name}': GitHub answered with status {status}")) }
-}
 
 /// It must be usable as a name in a program and must not clash with built-in modules.
 fn check_name(n: &str) -> R<()> {
@@ -284,6 +272,8 @@ fn read_lock(dir: &Path) -> R<Vec<Locked>> {
         let l = Locked { repo: get("source"), git: get("repo"), version: get("version"), commit: get("commit"), hash: get("hash") };
         // This file may come from someone else, and what is in it becomes part of a folder path.
         if !is_commit(&l.commit) || !(l.git.is_empty() || is_repo(&l.git)) || !matches!(parse_dep(&l.repo), Ok(Dep::Repo { repo, .. }) if repo == l.repo) { return Err(format!("{} is damaged; delete it and it will be created again", path.display())); }
+        // Before there was a list, some names led straight to GitHub. The list is asked for them again.
+        if l.git.is_empty() && !l.repo.contains('/') { continue; }
         out.push(l);
     }
     Ok(out)
@@ -349,7 +339,7 @@ struct Refs {
 /// The approved versions of a name. `None` if the list does not have the name.
 fn listed(name: &str) -> R<Option<Refs>> {
     let at = from(name);
-    let (status, body) = net::download(&format!("{}/api/packages/{name}", site()), MAX_DOWNLOAD).map_err(|e| format!("{at} is not one of Kolay's own packages, and {} could not be asked: {e}", site()))?;
+    let (status, body) = net::download(&format!("{}/api/packages/{name}", site()), MAX_DOWNLOAD).map_err(|e| format!("{} could not be asked for {at}: {e}", site()))?;
     if status == 404 { return Ok(None); }
     if status != 200 { return Err(format!("{at}: the site answered with status {status}")); }
     let odd = || format!("{at}: the response could not be understood");
@@ -373,7 +363,7 @@ fn listed(name: &str) -> R<Option<Refs>> {
 fn refs(repo: &str) -> R<Refs> {
     let base = github().unwrap_or("https://github.com".into());
     let at = from(repo);
-    let (status, body) = net::download(&format!("{base}/{}.git/info/refs?service=git-upload-pack", full(repo)), MAX_DOWNLOAD).map_err(|e| format!("{at}: {e}"))?;
+    let (status, body) = net::download(&format!("{base}/{repo}.git/info/refs?service=git-upload-pack"), MAX_DOWNLOAD).map_err(|e| format!("{at}: {e}"))?;
     if matches!(status, 401 | 403 | 404) { return Err(format!("{at} was not found. Check the name; private repositories are not supported yet")); }
     if status != 200 { return Err(format!("{at}: the site answered with status {status}")); }
     parse_refs(&body).ok_or_else(|| format!("{at}: the response could not be understood"))
@@ -465,27 +455,17 @@ fn unpack(data: &[u8]) -> R<Vec<(String, Vec<u8>)>> {
     Ok(out)
 }
 
-struct Fetcher { locks: Vec<Locked>, online: bool, seen: HashMap<String, Refs>, lists: HashMap<String, bool> }
+struct Fetcher { locks: Vec<Locked>, online: bool, seen: HashMap<String, Refs> }
 
 impl Fetcher {
-    fn new(locks: Vec<Locked>, online: bool) -> Fetcher { Fetcher { locks, online, seen: HashMap::new(), lists: HashMap::new() } }
+    fn new(locks: Vec<Locked>, online: bool) -> Fetcher { Fetcher { locks, online, seen: HashMap::new() } }
 
-    /// Does the name come from the list of the site? A project stays with the place it got a package from. If the
-    /// same name appears in the other place later, nothing changes for it.
-    fn is_listed(&mut self, repo: &str) -> R<bool> {
-        if repo.contains('/') { return Ok(false); }
-        if let Some(l) = self.locks.iter().find(|l| l.repo == repo) { return Ok(!l.git.is_empty()); }
-        if let Some(s) = self.lists.get(repo) { return Ok(*s); }
-        let s = !is_home(repo)?;
-        self.lists.insert(repo.into(), s);
-        Ok(s)
-    }
-
+    /// A name with a `/` is a repo on GitHub, every other name is in the list of the site.
     fn refs(&mut self, repo: &str) -> R<&Refs> {
         if !self.seen.contains_key(repo) {
             let used = self.locks.iter().any(|l| l.repo == repo);
             // A package that left the list goes on for those who use it.
-            let r = if self.is_listed(repo)? { listed(repo)?.or_else(|| used.then(Refs::default)).ok_or_else(|| format!("there is no approved package named '{repo}'. To use a repo from GitHub that is not in the list, write owner/repo"))? } else { refs(repo)? };
+            let r = if repo.contains('/') { refs(repo)? } else { listed(repo)?.or_else(|| used.then(Refs::default)).ok_or_else(|| format!("there is no approved package named '{repo}'. To use a repo from GitHub that is not in the list, write owner/repo"))? };
             self.seen.insert(repo.into(), r);
         }
         Ok(&self.seen[repo])
@@ -497,10 +477,10 @@ impl Fetcher {
         let blocked = |why: &str| format!("{repo} {version} is harmful and was blocked, so it was not downloaded: {why}");
         let known = self.locks.iter().find(|l| l.repo.eq_ignore_ascii_case(repo) && l.version == version).cloned();
         let locked = known.is_some();
-        let folder = |l: &Locked| Ok::<_, String>(store()?.join(if l.git.is_empty() { full(repo) } else { l.git.clone() }.to_lowercase()).join(&l.commit));
+        let folder = |l: &Locked| Ok::<_, String>(store()?.join(if l.git.is_empty() { repo } else { &l.git }.to_lowercase()).join(&l.commit));
         let mut l = match known {
             Some(l) => l,
-            None if is_commit(version) && (!self.online || !self.is_listed(repo)?) => Locked { repo: repo.into(), git: String::new(), version: version.into(), commit: version.into(), hash: String::new() },
+            None if is_commit(version) && repo.contains('/') => Locked { repo: repo.into(), git: String::new(), version: version.into(), commit: version.into(), hash: String::new() },
             None if !self.online => return Err(missing()),
             None => {
                 let r = self.refs(repo)?;
@@ -523,7 +503,7 @@ impl Fetcher {
                     dir = folder(&l)?;
                 }
                 eprintln!("downloading: {repo} {}", short(version));
-                let git = if l.git.is_empty() { full(repo) } else { l.git.clone() };
+                let git = if l.git.is_empty() { repo } else { &l.git };
                 let (status, data) = net::download(&format!("{}/{git}/tar.gz/{}", github().unwrap_or("https://codeload.github.com".into()), l.commit), MAX_DOWNLOAD).map_err(|e| format!("cannot download {repo}: {e}"))?;
                 if status == 404 && !l.git.is_empty() { return Err(format!("cannot download {repo}: github.com/{git} does not have it any more")); }
                 if status != 200 { return Err(format!("cannot download {repo}: the site answered with status {status}")); }

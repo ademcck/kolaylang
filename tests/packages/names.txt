@@ -6,8 +6,8 @@ project is ready. To run it:
 === folder project
 === kolay add wing
 ---
-downloading: wing f785e69
-added wing: wing f785e69
+downloading: wing 1.0.0
+added wing: wing 1.0.0
 to use it, write this at the top of your file: import wing
 it asks for no permissions: it cannot reach your files, the internet or other programs
 === read kolay.toml
@@ -15,7 +15,7 @@ it asks for no permissions: it cannot reach your files, the internet or other pr
 name = "project"
 
 [packages]
-wing = "wing@f785e6911ef4af9b2d85561f185b0ab21b931152"
+wing = "wing@1.0.0"
 === write main.kly
 import wing
 
@@ -67,7 +67,7 @@ to use it, write this at the top of your file: import reader
 name = "project"
 
 [packages]
-wing = "wing@f785e6911ef4af9b2d85561f185b0ab21b931152"
+wing = "wing@1.0.0"
 notes = "notes@0.11.0"
 reader = "reader@1.0.0"
 
@@ -93,8 +93,9 @@ hash = "sha256:86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c"
 
 [[package]]
 source = "wing"
-version = "f785e6911ef4af9b2d85561f185b0ab21b931152"
-commit = "f785e6911ef4af9b2d85561f185b0ab21b931152"
+repo = "dave/wing"
+version = "1.0.0"
+commit = "28c899ff2373abd63e96d6935c35ae28a57a5a19"
 hash = "sha256:77242037d5446d688c15f682707865de41250a09b6616e8a1a0bb47accc5737f"
 === write main.kly
 import notes
@@ -107,7 +108,7 @@ notes 0.11
 === damage carol notes v0.11.0
 === kolay run
 ---
-downloading: wing f785e69
+downloading: wing 1.0.0
 downloading: notes 0.11.0
 error[E0214]: the content of package notes 0.11.0 does not match kolay.lock, so it was not used. The package may have been changed after release
  --> main.kly:1:8
@@ -175,7 +176,7 @@ all packages are up to date
 === clear cache
 === kolay run
 ---
-downloading: wing f785e69
+downloading: wing 1.0.0
 downloading: notes 0.11.0
 downloading: reader 1.0.0
 notes 0.11
@@ -188,7 +189,7 @@ exit 1
 === damage site
 === kolay run
 ---
-downloading: wing f785e69
+downloading: wing 1.0.0
 downloading: notes 0.11.0
 downloading: reader 1.0.0
 notes 0.11
@@ -227,11 +228,45 @@ exit 1
 ---
 cannot understand "Wrong-Name", write a name such as "color", "owner/repo" for the package of somebody on GitHub, or "./folder"
 exit 1
-=== damage ademcck unknown
+=== damage site
 === kolay add unknown
 ---
-cannot look for package 'unknown': GitHub answered with status 503
+package 'unknown': the site answered with status 503
 exit 1
+=== repair site
+=== write kolay.lock
+[[package]]
+source = "wing"
+version = "v1.0.0"
+commit = "f785e6911ef4af9b2d85561f185b0ab21b931152"
+hash = "sha256:0"
+=== kolay install
+---
+3 package(s) ready
+=== read kolay.lock
+---
+# This file is written by 'kolay'. Keep it with the project and do not edit it.
+
+[[package]]
+source = "notes"
+repo = "carol/notes"
+version = "0.11.0"
+commit = "cd5a17f20f55a2bd66f8a7da5ff78200bee17c6c"
+hash = "sha256:bc613b645ea7a2aef9e76779b58f3b52cf1a4a8d3731625e6e6a799198951c89"
+
+[[package]]
+source = "reader"
+repo = "carol/reader"
+version = "1.0.0"
+commit = "129e6d3084879a66365517e5a19802f6547aeb31"
+hash = "sha256:86aeab2d51faf02e882b77221ac2a39448eba008d4c6ca04b13b0601906d329c"
+
+[[package]]
+source = "wing"
+repo = "dave/wing"
+version = "1.0.0"
+commit = "28c899ff2373abd63e96d6935c35ae28a57a5a19"
+hash = "sha256:77242037d5446d688c15f682707865de41250a09b6616e8a1a0bb47accc5737f"
 === kolay inspect carol/reader
 ---
 {"repo":"carol/reader","tags":[{"commit":"129e6d3084879a66365517e5a19802f6547aeb31","version":"v1.0.0"}]}
@@ -241,7 +276,7 @@ exit 1
 === kolay inspect carol/notes@0.10.0
 ---
 downloading: carol/notes v0.10.0
-{"about":"","commit":"3336d4a8c6f20c5bdcaec0fd3c27b1fbbbbc7bda","folder":"TMP/cache/carol/notes/3336d4a8c6f20c5bdcaec0fd3c27b1fbbbbc7bda","hash":"sha256:5c72948eb38c0e97541946a675d619f51d9c211ba0a836b9216956368d961593","needs":[],"repo":"carol/notes","uses":["wing@f785e6911ef4af9b2d85561f185b0ab21b931152"],"version":"v0.10.0"}
+{"about":"","commit":"3336d4a8c6f20c5bdcaec0fd3c27b1fbbbbc7bda","folder":"TMP/cache/carol/notes/3336d4a8c6f20c5bdcaec0fd3c27b1fbbbbc7bda","hash":"sha256:512bd28b44c81a9fd39fb1a65c5f3d1a7cbeec605875315999d3f3cb9630bb62","needs":[],"repo":"carol/notes","uses":["wing@1.0.0"],"version":"v0.10.0"}
 === kolay inspect notes
 ---
 write owner/repo or owner/repo@version
