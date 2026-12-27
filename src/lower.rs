@@ -193,6 +193,8 @@ struct Frame {
     lent: Vec<(Local, usize)>,
     /// Tasks started without a name. They are waited for when the body ends.
     group: Option<Local>,
+    /// The expressions that gave an item without copying it, and the variable the item is in
+    looked: HashMap<Span, Option<Local>>,
 }
 
 struct Lower<'a> {
@@ -234,6 +236,8 @@ struct Lower<'a> {
     const_stack: Vec<usize>,
     in_script: bool,
     hidden: usize,
+    /// The expression whose result is only looked at. An item found in a list then stays where it is.
+    look: Option<Span>,
     script_names: Vec<String>,
     /// Is the last value looped over a Map entry?
     map_elem: bool,
@@ -259,7 +263,7 @@ pub fn lower(src: &Source, modules: &[Module], ide: bool) -> Lowered {
         bodies: vec![], struct_ids: HashMap::new(), structs: vec![], insts: HashMap::new(), trait_ids: HashMap::new(), traits: vec![], bounds: vec![],
         fn_ids: HashMap::new(), method_ids: HashMap::new(), fns: vec![], sigs: vec![], fn_insts: HashMap::new(), wrappers: HashMap::new(),
         queue: vec![], choosers: vec![], filling: false, overflow: false, late_keys: None, const_ids: HashMap::new(), consts: vec![], const_stack: vec![],
-        in_script: false, hidden: 0, script_names: vec![], map_elem: false, span: Span::default(), in_unsafe: false, threads: false, c_ids: HashMap::new(), c_fns: vec![], externs: vec![], task_bodies: HashMap::new(), ide: ide.then(Ide::default), fr: Frame::default(),
+        in_script: false, hidden: 0, look: None, script_names: vec![], map_elem: false, span: Span::default(), in_unsafe: false, threads: false, c_ids: HashMap::new(), c_fns: vec![], externs: vec![], task_bodies: HashMap::new(), ide: ide.then(Ide::default), fr: Frame::default(),
     };
     let (script, tests) = l.program();
     // Generic code that is only checked has no body, an empty one takes its place.
@@ -895,6 +899,12 @@ impl<'a> Lower<'a> {
         self.in_script = true;
         let script = self.script(&modules[0].prog.script);
         self.in_script = false;
+        // The habit of other languages: without a line that calls it, the program would do nothing and say nothing.
+        let prog = &modules[0].prog;
+        if let (true, true, Some(f)) = (prog.script.is_empty(), prog.tests.is_empty(), prog.fns.iter().find(|f| f.name == "main" && !f.is_pub)) {
+            self.errors.push(Diag::new("E0218", f.span, "'main' is never called, so this program does nothing")
+                .help("a program is the lines of its file, no function is needed around them; to keep this one, write main() on the last line"));
+        }
         // Constants and default values are checked even if they are never used.
         for (m, c) in self.consts.clone() {
             self.ctx(m, HashMap::new());
@@ -1981,7 +1991,7 @@ impl<'a> Lower<'a> {
             Own::Var(l) => {
                 if self.locked(l, &p) {
                     let n = self.locals[l].name.clone().unwrap_or_default();
-                    return self.err(Diag::new("E0303", span, format!("'{n}' cannot be moved to another owner while it is being looped over"))
+                    return self.err(Diag::new("E0303", span, format!("'{n}' cannot be moved to another owner while a part of it is in use"))
                         .help(format!("pass a copy: {n}.clone()")));
                 }
                 let t = self.raw(v.ty.clone());
@@ -1992,6 +2002,10 @@ impl<'a> Lower<'a> {
             }
             _ => {
                 let t = self.show(&v.ty);
+                if self.looked.contains_key(&span) {
+                    return self.err(Diag::new("E0302", span, format!("this {t} stays where it is and cannot be taken out without copying it"))
+                        .help("if you need a copy, add .clone() before 'or': items.first().clone() or ..."));
+                }
                 self.err(Diag::new("E0302", span, format!("this {t} belongs to another owner and cannot be moved out of here"))
                     .help("if you need a copy, add .clone() at the end").fix(Span { start: span.end, end: span.end }, ".clone()"))
             }
@@ -2119,8 +2133,49 @@ impl<'a> Lower<'a> {
         match &e.kind {
             ExprKind::Name(n) => self.lookup(n).map(|b| b.root),
             ExprKind::Field(a, _) | ExprKind::Index(a, _) | ExprKind::Try(a) => self.root_of(a),
-            _ => None,
+            _ => self.looked.get(&e.span).copied().flatten(),
         }
+    }
+
+    /// Computes a value that is only looked at.
+    fn looking(&mut self, e: &Expr, want: Option<&Ty>) -> R<Val> {
+        let old = self.look.replace(e.span);
+        self.looked.remove(&e.span);
+        let r = self.expr(e, want);
+        self.look = old;
+        r
+    }
+    /// The result of `find`, `first`, `last` or `get` when the item is not copied: a `T?` that holds its address.
+    /// `has` tells if there is one, `at` computes the address.
+    fn found(&mut self, has: Operand, t: Ty, root: Option<Local>, span: Span, at: impl FnOnce(&mut Self) -> Local) -> Val {
+        let ty = Ty::Opt(Box::new(Ty::Box(Box::new(t))));
+        let r = self.raw(ty.clone());
+        self.set_local(r, Rv::Use(Operand::ZeroOf(r)));
+        let (yes, end) = (self.block(), self.block());
+        self.end(Term::If(has, yes, end));
+        self.switch(yes);
+        let a = at(self);
+        self.set_local(r, Rv::Pack(vec![Operand::Int(1), Operand::Copy(whole(a, Ty::Int))]));
+        self.goto(end);
+        self.switch(end);
+        self.looked.insert(span, root);
+        Val { op: Operand::Copy(whole(r, ty.clone())), ty, own: Own::Borrow }
+    }
+    /// Does going over `e` give the items themselves, not values made from them?
+    fn gives_items(e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Call(c, _) => match &c.kind {
+                ExprKind::Field(o, m) if m == "filter" => Self::gives_items(o),
+                ExprKind::Field(_, m) => !LAZY.contains(&&**m),
+                _ => true,
+            },
+            _ => true,
+        }
+    }
+    fn stays<T>(&mut self, t: &Ty, span: Span) -> R<T> {
+        let s = self.show(t);
+        self.err(Diag::new("E0302", span, format!("this {s} stays where it is and cannot be taken out without copying it"))
+            .help("to look at it: if let x = ... { }, to copy it: add .clone() at the end").fix(Span { start: span.end, end: span.end }, ".clone()"))
     }
 
     /// Tries to find the type without generating code (simple expressions only).
@@ -2185,21 +2240,27 @@ impl<'a> Lower<'a> {
     fn mutated(&self, e: &Expr) -> Vec<String> {
         let mut out: Vec<String> = vec![];
         let mut add = |e: &Expr| if let Some(n) = root_name(e) { out.push(n.to_string()) };
-        let assigns = |body: &FnBody, add: &mut dyn FnMut(&Expr)| {
-            fn go(s: &Stmt, add: &mut dyn FnMut(&Expr)) {
-                match &s.kind {
-                    StmtKind::Assign { target, .. } => add(target),
-                    StmtKind::If(c, a, b) => { opened(c, add); for s in a.iter().chain(b) { go(s, add) } }
-                    StmtKind::While(c, b) => { opened(c, add); for s in b { go(s, add) } }
-                    StmtKind::Unsafe(b) => for s in b { go(s, add) },
-                    StmtKind::For { iter, is_mut, body, .. } => { if *is_mut { add(iter) } for s in body { go(s, add) } }
-                    // The named value may have been moved out of its owner.
-                    StmtKind::Let { value, .. } | StmtKind::LetTuple { value, .. } | StmtKind::Return(Some(value)) => add(value),
-                    _ => {}
-                }
+        fn inner(s: &Stmt, add: &mut dyn FnMut(&Expr)) {
+            match &s.kind {
+                StmtKind::Assign { target, .. } => add(target),
+                StmtKind::If(c, a, b) => { opened(c, add); for s in a.iter().chain(b) { inner(s, add) } }
+                StmtKind::While(c, b) => { opened(c, add); for s in b { inner(s, add) } }
+                StmtKind::Unsafe(b) => for s in b { inner(s, add) },
+                StmtKind::For { iter, is_mut, body, .. } => { if *is_mut { add(iter) } for s in body { inner(s, add) } }
+                // The named value may have been moved out of its owner.
+                StmtKind::Let { value, .. } | StmtKind::LetTuple { value, .. } | StmtKind::Return(Some(value)) => add(value),
+                _ => {}
             }
-            match body { FnBody::Block(b) => for s in b { go(s, add) }, FnBody::Short(s) => go(s, add) }
+        }
+        let assigns = |body: &FnBody, add: &mut dyn FnMut(&Expr)| {
+            match body { FnBody::Block(b) => for s in b { inner(s, add) }, FnBody::Short(s) => inner(s, add) }
         };
+        // A variable that is the value of a block is moved out of its place.
+        let value = |e: &Expr| match &e.kind {
+            ExprKind::Name(n) if self.lookup(n).is_some_and(|b| b.movable && !self.types.copyable(&b.place.ty)) => Some(n.clone()),
+            _ => None,
+        };
+        let gives = |s: &Stmt| if let StmtKind::Expr(e) = &s.kind { value(e) } else { None };
         // Short functions that do not outlive the call do not move what they capture.
         let mut lent: Vec<*const Lambda> = vec![];
         let mut kept: Vec<String> = vec![];
@@ -2240,7 +2301,16 @@ impl<'a> Lower<'a> {
             }
             // A task owns what it uses.
             ExprKind::Spawn(e) => kept.extend(names_in(e).into_iter().map(|n| n.0).filter(|n| self.lookup(n).is_some_and(|b| b.movable && !self.types.copyable(&b.place.ty)))),
-            ExprKind::Match(_, arms) => for a in arms { assigns(&a.body, &mut add) },
+            ExprKind::Match(_, arms) => for a in arms {
+                assigns(&a.body, &mut add);
+                kept.extend(match &a.body { FnBody::Block(b) => b.last().and_then(gives), FnBody::Short(s) => gives(s) });
+            },
+            ExprKind::If(_, a, b) => kept.extend(value(a).into_iter().chain(value(b))),
+            ExprKind::Block(b) => {
+                for s in b { inner(s, &mut add) }
+                kept.extend(b.last().and_then(gives));
+            }
+            ExprKind::OrElse(_, r) => if let OrRhs::Expr(e) = &**r { add(e) },
             ExprKind::Map(v) => for (k, e) in v { add(k); add(e) },
             ExprKind::List(v) | ExprKind::Tuple(v) => for e in v { add(e) },
             _ => {}
@@ -2735,7 +2805,7 @@ impl<'a> Lower<'a> {
                 Ok(root.is_some() as usize)
             }
             Cond::Let { name, span: sp, value: e, .. } => {
-                let (v, root) = self.scrutinee(e)?;
+                let (v, root) = self.scrutinee(e, true)?;
                 let t = match &v.ty {
                     Ty::Opt(t) => (**t).clone(),
                     Ty::Bad => return Err(Reported),
@@ -2748,8 +2818,9 @@ impl<'a> Lower<'a> {
                 self.end(Term::If(Operand::Copy(tag), then, other));
                 self.switch(then);
                 self.scopes.push(Scope::default());
-                if let Some(r) = root { self.frozen.push((r, false)); }
-                let v = Val { op: Operand::Copy(Place { off: p.off + 1, ty: t.clone(), ..p }), ty: t, own: v.own };
+                // What is not a part of the variable itself, such as an item of its list, is lost if any part of it moves.
+                if let Some(r) = root { self.frozen.push((r, v.own == Own::Borrow)); }
+                let v = self.part(&v, 1, t);
                 self.bind_payload(name, *sp, v, root)?;
                 Ok(root.is_some() as usize)
             }
@@ -2758,9 +2829,10 @@ impl<'a> Lower<'a> {
 
     /// The value looked at by `match` and `if let`. A copyable variable is read in advance so the
     /// body can change it. Others are frozen, and the variable to freeze is returned as well.
-    fn scrutinee(&mut self, e: &Expr) -> R<(Val, Option<Local>)> {
-        let v = self.expr(e, None)?;
+    fn scrutinee(&mut self, e: &Expr, look: bool) -> R<(Val, Option<Local>)> {
+        let v = if look { self.looking(e, None)? } else { self.expr(e, None)? };
         if v.ty == Ty::Bad { return Err(Reported); }
+        if self.looked.contains_key(&e.span) { return Ok((v, self.root_of(e))); }
         if v.own != Own::Temp && self.types.copyable(&v.ty) { return Ok((self.snapshot(v, e.span)?, None)); }
         let root = if v.own == Own::Temp { None } else { self.root_of(e) };
         let own = match (v.own, &v.op) {
@@ -3897,7 +3969,8 @@ impl<'a> Lower<'a> {
             if b.place.ty == Ty::Bad { return Err(Reported); }
             self.note_use(n, span, &b);
             self.touch(&Expr { kind: ExprKind::Name(n.into()), span });
-            let own = if b.movable { Own::Var(b.place.local) } else { Own::Borrow };
+            // The address of a part is kept apart from the variable the part is in.
+            let own = if b.movable { Own::Var(if b.place.deref { b.root } else { b.place.local }) } else { Own::Borrow };
             return Ok(Val { ty: b.place.ty.clone(), op: Operand::Copy(b.place), own });
         }
         if let Some(c) = self.const_id(n) { return self.constant_at(c, span); }
@@ -3978,7 +4051,7 @@ impl<'a> Lower<'a> {
             let v = match p {
                 StrPart::Text(t) => Self::text(t),
                 StrPart::Expr(e) => {
-                    let v = self.expr(e, None)?;
+                    let v = self.looking(e, None)?;
                     if v.ty == Ty::Void { return self.err(Diag::new("E0202", e.span, "this operation does not produce a value, so it cannot be printed")); }
                     let later: Vec<&Expr> = parts[i + 1..].iter().filter_map(|p| match p { StrPart::Expr(e) => Some(e), _ => None }).collect();
                     self.protect(e, v, &later)?
@@ -4011,7 +4084,7 @@ impl<'a> Lower<'a> {
             let r = self.expr(b, hint.as_ref())?;
             (self.expr(a, Some(&r.ty))?, r)
         } else {
-            let l = self.expr(a, hint.as_ref())?;
+            let l = if matches!(b.kind, ExprKind::None) { self.looking(a, None)? } else { self.expr(a, hint.as_ref())? };
             let l = self.protect(a, l, &[b])?;
             let t = l.ty.clone();
             (l, self.expr(b, Some(&t))?)
@@ -4126,8 +4199,8 @@ impl<'a> Lower<'a> {
     /// The expression under `?` and `or`. The expected type only helps calls such as json.parse.
     fn expr_res(&mut self, a: &Expr, want: Option<&Ty>) -> R<Val> {
         match (&a.kind, want) {
-            (ExprKind::Call(..), Some(t)) => self.expr(a, Some(&res(t.clone()))),
-            _ => self.expr(a, None),
+            (ExprKind::Call(..), Some(t)) => self.looking(a, Some(&res(t.clone()))),
+            _ => self.looking(a, None),
         }
     }
 
@@ -4139,6 +4212,24 @@ impl<'a> Lower<'a> {
             Ty::Bool => return self.err(Diag::new("E0202", span, "'or' is for values that can be missing or fail").help("use '||' for logical 'or'")),
             t => { let s = self.show(t); return self.err(Diag::new("E0202", span, format!("'or' is not needed here, the value is always {s}"))); }
         };
+        if self.looked.contains_key(&a.span) {
+            // The other side leaves, so the item can stay where it is.
+            let tag = self.sub(&v, 0, Ty::Bool);
+            let (good, bad) = (self.block(), self.block());
+            self.end(Term::If(tag.op, good, bad));
+            self.switch(bad);
+            let was_dead = std::mem::replace(&mut self.dead, false);
+            match r {
+                OrRhs::Expr(e) => { self.branches(Branch::Expr(e), Some(t.seen()))?; if !self.dead { return self.stays(&t, a.span); } }
+                OrRhs::Jump(s) => self.stmt_inner(s)?,
+            }
+            self.end(Term::Unreachable);
+            self.dead = was_dead;
+            self.switch(good);
+            let root = self.root_of(a);
+            self.looked.insert(span, root);
+            return Ok(self.sub(&v, 1, t));
+        }
         let v = self.unwrapable(v, a.span)?;
         let result = self.temp(t.clone());
         let tag = self.sub(&v, 0, Ty::Bool);
@@ -4324,6 +4415,11 @@ impl<'a> Lower<'a> {
         let mut slots: Vec<Option<Slot>> = params.iter().map(|_| None).collect();
         let mut done: Vec<&Expr> = vec![];
         let muts: Vec<String> = given.iter().filter(|g| params[g.0].mode == Mode::Mut).filter_map(|g| root_name(g.1).map(String::from)).collect();
+        // The variables this call takes over
+        let taken: Vec<(usize, String)> = given.iter().filter(|g| params[g.0].mode == Mode::Take).filter_map(|g| {
+            let ExprKind::Name(n) = &g.1.kind else { return None };
+            self.lookup(n).is_some_and(|b| !self.types.copyable(&b.place.ty)).then(|| (g.0, n.clone()))
+        }).collect();
         for (i, (k, e, is_mut)) in order.iter().enumerate() {
             let p = &params[*k];
             let others: Vec<&(usize, &Expr, bool)> = given.iter().filter(|g| g.0 != *k).collect();
@@ -4359,7 +4455,10 @@ impl<'a> Lower<'a> {
             if let (Ty::Fn(..), Operand::Copy(at), false) = (&v.ty, &v.op, p.lent) { if self.is_lent(at) { return self.keeps_lent(e.span); } }
             let v = self.protect(e, v, &later)?;
             // If a variable changed in the same call is also read, copy it first.
-            let v = match muts.iter().find(|n| self.alias(e, n)) {
+            // The same goes for a value inside a variable that is taken over, the function may clean it up first.
+            let inside = matches!(&v.op, Operand::Copy(p) if p.deref);
+            let gone = taken.iter().filter(|t| inside && t.0 != *k).map(|t| &t.1);
+            let v = match muts.iter().chain(gone).find(|n| self.alias(e, n)) {
                 Some(n) if v.own != Own::Temp && self.has_heap(&v.ty) => {
                     if !self.types.copyable(&v.ty) { return self.conflict(e.span, n); }
                     self.snapshot(v, e.span)?
@@ -4532,7 +4631,7 @@ impl<'a> Lower<'a> {
         let line = self.line(span);
         match n {
             "print" => {
-                let v = self.expr(a, None)?;
+                let v = self.looking(a, None)?;
                 if v.ty == Ty::Void { return self.err(Diag::new("E0202", a.span, "this operation does not produce a value, so it cannot be printed")); }
                 let v = if v.ty == Ty::Str { v } else { self.emit(Ty::Str, Rv::Format(vec![v.op], vec![v.ty])) };
                 Ok(self.rt(Ty::Void, "rt_print", vec![RtArg::Val(v.op)]))
@@ -4552,7 +4651,7 @@ impl<'a> Lower<'a> {
                 match (n, &v.ty) {
                     (_, Ty::Bad) => Err(Reported),
                     ("int", Ty::Int) | ("float", Ty::Float) | ("byte", Ty::Byte) => Ok(v),
-                    ("int", Ty::Byte) => Ok(Val { ty: Ty::Int, ..v }),
+                    ("int", Ty::Byte) => Ok(self.emit(Ty::Int, Rv::Use(v.op))),
                     ("byte", Ty::Int) => Ok(self.rt(Ty::Byte, "rt_to_byte", vec![RtArg::Val(v.op), line])),
                     ("byte", Ty::Str) => self.err(Diag::new("E0202", span, "a string is not one byte").help("for the bytes of a string: text.to_bytes()")),
                     ("int", Ty::Float) => Ok(self.rt(Ty::Int, "rt_float_to_int", vec![RtArg::Val(v.op), line])),
@@ -4637,7 +4736,26 @@ impl<'a> Lower<'a> {
         if matches!(m, "remove" | "clear") && matches!(st, Some(Ty::Map(..))) { return self.map_mut(o, m, args, span); }
         if LIST_MUT.contains(&m) && matches!(st, Some(Ty::List(_))) { return self.list_mut(o, m, args, span); }
 
-        let v = self.expr(o, None)?;
+        let v = if m == "clone" { self.looking(o, None)? } else { self.expr(o, None)? };
+        if m == "clone" && self.looked.contains_key(&o.span) {
+            if let Ty::Opt(t) = &v.ty {
+                self.no_names(args, m, 0, span)?;
+                let ty = Ty::Opt(Box::new(t.seen().clone()));
+                let r = self.temp(ty.clone());
+                self.set_local(r, Rv::Use(Operand::ZeroOf(r)));
+                let (yes, end) = (self.block(), self.block());
+                let tag = self.sub(&v, 0, Ty::Bool);
+                self.end(Term::If(tag.op, yes, end));
+                self.switch(yes);
+                let x = self.sub(&v, 1, (**t).clone());
+                let c = self.raw(x.ty.clone());
+                self.set_local(c, Rv::Clone(x.op));
+                self.set_local(r, Rv::Pack(vec![Operand::Int(1), Operand::Move(whole(c, x.ty))]));
+                self.goto(end);
+                self.switch(end);
+                return Ok(Val { op: Operand::Copy(whole(r, ty.clone())), ty, own: Own::Temp });
+            }
+        }
         let arg_exprs: Vec<&Expr> = args.iter().map(|a| &a.value).collect();
         let v = self.protect(o, v, &arg_exprs)?;
         self.span = span;
@@ -4666,8 +4784,8 @@ impl<'a> Lower<'a> {
                 let h = self.hide_val(v, root, o.span);
                 self.user_method(&ty, &h, m, args, want, span)
             }
-            Ty::Map(k, t) if **t == Ty::Void => { let k = (**k).clone(); self.set_read(v, k, m, args, span) }
-            Ty::Map(k, t) => { let (k, t) = ((**k).clone(), (**t).clone()); self.map_read(v, k, t, m, args, span) }
+            Ty::Map(k, t) if **t == Ty::Void => { let k = (**k).clone(); self.set_read(o, v, k, m, args, span) }
+            Ty::Map(k, t) => { let (k, t) = ((**k).clone(), (**t).clone()); self.map_read(o, v, k, t, m, args, span) }
             Ty::Str => {
                 let (rt, params, ret): (&'static str, &[Ty], Ty) = match m {
                     "to_upper" if !args.is_empty() => ("rt_str_upper_in", &[Ty::Str], Ty::Str),
@@ -4693,7 +4811,7 @@ impl<'a> Lower<'a> {
                 Ok(self.rt(ret, rt, ops))
             }
             Ty::List(t) if m == "parallel_map" => { let t = (**t).clone(); self.parallel_map(v, t, args, span) }
-            Ty::List(t) => self.list_read(v, (**t).clone(), m, args, span),
+            Ty::List(t) => self.list_read(o, v, (**t).clone(), m, args, span),
             Ty::Handle(k, t) => { let (k, t) = (*k, (**t).clone()); self.handle_method(v, k, t, m, args, want, span) }
             Ty::Ptr if m == "is_null" => { self.no_names(args, m, 0, span)?; Ok(self.emit(Ty::Bool, Rv::Bin(Op::Eq, v.op, Operand::Int(0)))) }
             Ty::Opt(_) | Ty::Res(..) => {
@@ -4815,7 +4933,8 @@ impl<'a> Lower<'a> {
         self.err(Diag::new("E0202", span, format!("{s} values cannot be sorted")).help("types that can be sorted: int, float, str"))
     }
 
-    fn list_read(&mut self, v: Val, t: Ty, m: &str, args: &[Arg], span: Span) -> R<Val> {
+    #[allow(clippy::too_many_arguments)]
+    fn list_read(&mut self, o: &Expr, v: Val, t: Ty, m: &str, args: &[Arg], span: Span) -> R<Val> {
         let opt = Ty::Opt(Box::new(t.clone()));
         let n = matches!(m, "get" | "contains" | "join") as usize;
         const KNOWN: &[&str] = &["len", "is_empty", "get", "first", "last", "contains", "join", "sorted", "clone", "push", "pop", "insert", "remove", "clear", "sort", "reverse", "swap", "map", "parallel_map", "filter", "count", "sum", "any", "all", "find", "fold", "min", "max"];
@@ -4825,8 +4944,32 @@ impl<'a> Lower<'a> {
         if !KNOWN.contains(&m) { return self.no_method(&v.ty.clone(), m, span, KNOWN); }
         self.no_names(args, m, n, span)?;
         if matches!(m, "get" | "first" | "last") && !self.types.copyable(&t) {
-            let s = self.show(&t);
-            return self.err(Diag::new("E0302", span, format!("a {s} item cannot be taken from the list without copying it")).help("use an index and copy it if needed: x[i].clone()"));
+            if self.look != Some(span) { return self.stays(&t, span); }
+            let len = self.emit(Ty::Int, Rv::ListLen(v.op.clone())).op;
+            let (i, has) = match m {
+                "first" => (Operand::Int(0), self.emit(Ty::Bool, Rv::Bin(Op::Lt, Operand::Int(0), len))),
+                "last" => (self.emit(Ty::Int, Rv::Bin(Op::Sub, len.clone(), Operand::Int(1))).op, self.emit(Ty::Bool, Rv::Bin(Op::Lt, Operand::Int(0), len))),
+                _ => {
+                    let i = self.expr_as(&args[0].value, &Ty::Int)?;
+                    let i = self.emit(Ty::Int, Rv::Use(i.op)).op;
+                    let has = self.raw(Ty::Bool);
+                    self.set_local(has, Rv::Bin(Op::Lt, i.clone(), len));
+                    let (neg, end) = (self.block(), self.block());
+                    let c = self.emit(Ty::Bool, Rv::Bin(Op::Lt, i.clone(), Operand::Int(0)));
+                    self.end(Term::If(c.op, neg, end));
+                    self.switch(neg);
+                    self.set_local(has, Rv::Use(Operand::Int(0)));
+                    self.goto(end);
+                    self.switch(end);
+                    (i, Self::constant(Operand::Copy(whole(has, Ty::Bool)), Ty::Bool))
+                }
+            };
+            let root = self.iter_root(o);
+            return Ok(self.found(has.op, t.clone(), root, span, |l| {
+                let a = l.raw_addr();
+                l.set(whole(a, Ty::Int), Rv::ElemUnchecked { list: v.op, index: i, ty: t });
+                a
+            }));
         }
         Ok(match m {
             "len" => self.emit(Ty::Int, Rv::ListLen(v.op)),
@@ -4861,7 +5004,6 @@ impl<'a> Lower<'a> {
             if let ExprKind::Field(o, m) = &c.kind {
                 if matches!(&**m, "lines" | "chars" | "split" | "filter") && !matches!(self.static_ty(o), Some(Ty::Struct(_) | Ty::Param(_) | Ty::Dyn(_))) { return self.iter_root(o); }
             }
-            return None;
         }
         self.root_of(e)
     }
@@ -5278,14 +5420,22 @@ impl<'a> Lower<'a> {
                 let init = (self.cur, self.blocks[self.cur].sts.len() - 1);
                 let end = self.block();
                 let mut ty = Ty::Bad;
+                let look = self.look == Some(span) && Self::gives_items(o);
+                let mut stays = false;
                 self.iterate(o, &mut |l, v| {
-                    ty = Ty::Opt(Box::new(v.ty.clone()));
+                    let at = match &v.op { Operand::Copy(p) if look && v.own == Own::Borrow && p.deref && p.off == 0 && !l.types.copyable(&v.ty) => Some(p.local), _ => None };
+                    stays = at.is_some();
+                    ty = Ty::Opt(Box::new(if stays { Ty::Box(Box::new(v.ty.clone())) } else { v.ty.clone() }));
                     l.locals[r].ty = ty.clone();
                     let c = bool_of(l, &args[0].value, v.clone())?;
                     let (hit, next) = (l.block(), l.block());
                     l.end(Term::If(c, hit, next));
                     l.switch(hit);
-                    let op = l.own(v, span)?;
+                    let op = match at {
+                        Some(a) => Operand::Copy(whole(a, Ty::Int)),
+                        None if v.own == Own::Borrow && !l.types.copyable(&v.ty) => return l.stays(&v.ty, span),
+                        None => l.own(v, span)?,
+                    };
                     l.set_local(r, Rv::Pack(vec![Operand::Int(1), op]));
                     l.emit_drops(depth);
                     l.goto(end);
@@ -5295,6 +5445,13 @@ impl<'a> Lower<'a> {
                 self.goto(end);
                 self.switch(end);
                 if let St::Set(p, _) = &mut self.blocks[init.0].sts[init.1].0 { p.ty = ty.clone(); }
+                if stays {
+                    // It holds only an address, there is nothing to clean up.
+                    for s in &mut self.scopes { s.drops.retain(|l| *l != r); }
+                    let root = self.iter_root(o);
+                    self.looked.insert(span, root);
+                    return Ok(Val { op: Operand::Copy(whole(r, ty.clone())), ty, own: Own::Borrow });
+                }
                 let own = if self.has_heap(&ty) { Own::Temp } else { Own::Const };
                 Ok(Val { op: Operand::Copy(whole(r, ty.clone())), ty, own })
             }
@@ -5425,7 +5582,7 @@ impl<'a> Lower<'a> {
 
     /// How many cases does the type have? `None` for unlimited types such as numbers and text.
     fn case_count(&self, t: &Ty) -> Option<usize> {
-        match t {
+        match t.seen() {
             Ty::Bool | Ty::Opt(_) | Ty::Res(..) => Some(2),
             Ty::Tuple(_) => Some(1),
             Ty::Struct(i) => self.types.structs[*i].cases.as_ref().map(|c| c.len()),
@@ -5434,7 +5591,7 @@ impl<'a> Lower<'a> {
     }
     /// The places and types of the values a case carries
     fn case_fields(&self, t: &Ty, case: usize) -> Vec<(usize, Ty)> {
-        match (t, case) {
+        match (t.seen(), case) {
             (Ty::Opt(t), 1) => vec![(1, (**t).clone())],
             (Ty::Res(t, _), 1) if **t != Ty::Void => vec![(1, (**t).clone())],
             (Ty::Res(t, e), 0) => vec![(1 + self.types.size(t), (**e).clone())],
@@ -5479,6 +5636,7 @@ impl<'a> Lower<'a> {
     }
 
     fn pattern(&mut self, p: &Pat, t: &Ty, names: &mut Vec<String>, in_or: bool) -> R<P> {
+        let t = t.seen();
         if *t == Ty::Bad { return Err(Reported); }
         // In a pattern, the type is written without its parameters.
         let ts = match t { Ty::Struct(i) => self.types.structs[*i].name.clone(), _ => self.show(t) };
@@ -5696,7 +5854,9 @@ impl<'a> Lower<'a> {
     fn match_expr(&mut self, target: &Expr, arms: &[Arm], want: Option<&Ty>, stmt: bool, span: Span) -> R<Val> {
         let result = self.temp(Ty::Bad);
         self.scopes.push(Scope::default());
-        let (v, root) = self.scrutinee(target)?;
+        // An arm that names the whole value needs it as it is.
+        let whole_name = arms.iter().any(|a| matches!(a.pat.kind, PatKind::Bind(_)));
+        let (v, root) = self.scrutinee(target, !whole_name)?;
         if v.ty == Ty::Void { return self.err(Diag::new("E0202", target.span, "this operation does not produce a value")); }
         let v = Val { op: Operand::Copy(self.place_of(&v)), ..v };
         let mut pats = vec![];
@@ -5740,7 +5900,7 @@ impl<'a> Lower<'a> {
             self.test(p, &v, next);
             // An arm that names no part of the value can change it.
             let froze = root.filter(|_| names_part(&a.pat));
-            if let Some(r) = froze { self.frozen.push((r, false)); }
+            if let Some(r) = froze { self.frozen.push((r, v.own == Own::Borrow)); }
             if let Some(g) = &a.guard {
                 self.scopes.push(Scope::default());
                 self.bind_pattern(p, &Val { own: Own::Borrow, ..v.clone() }, root)?;
@@ -5825,7 +5985,8 @@ impl<'a> Lower<'a> {
         Ok(Val { op: Operand::Copy(whole(map, ty.clone())), ty, own: Own::Temp })
     }
 
-    fn map_read(&mut self, v: Val, k: Ty, t: Ty, m: &str, args: &[Arg], span: Span) -> R<Val> {
+    #[allow(clippy::too_many_arguments)]
+    fn map_read(&mut self, o: &Expr, v: Val, k: Ty, t: Ty, m: &str, args: &[Arg], span: Span) -> R<Val> {
         const KNOWN: &[&str] = &["len", "is_empty", "get", "contains", "keys", "values", "remove", "clear", "clone", "map", "filter", "count", "sum", "any", "all"];
         if matches!(m, "remove" | "clear") {
             return self.err(Diag::new("E0201", span, format!("'{m}' changes the Map, but this is a temporary value")).help("name it with 'let mut' first"));
@@ -5836,8 +5997,13 @@ impl<'a> Lower<'a> {
         }
         self.no_names(args, m, matches!(m, "get" | "contains") as usize, span)?;
         if m == "get" && !self.types.copyable(&t) {
-            let s = self.show(&t);
-            return self.err(Diag::new("E0302", span, format!("a {s} value cannot be taken from the Map without copying it")).help("check with .contains(key) first, then use m[key]"));
+            if self.look != Some(span) { return self.stays(&t, span); }
+            let key = self.expr_as(&args[0].value, &k)?;
+            let a = self.raw_addr();
+            self.set(whole(a, Ty::Int), Rv::Rt("rt_map_look", vec![RtArg::Val(v.op), RtArg::Ptr(key.op), RtArg::Desc(v.ty)]));
+            let has = self.emit(Ty::Bool, Rv::Bin(Op::Ne, Operand::Copy(whole(a, Ty::Int)), Operand::Int(0)));
+            let root = self.iter_root(o);
+            return Ok(self.found(has.op, t, root, span, |_| a));
         }
         let desc = RtArg::Desc(v.ty.clone());
         Ok(match m {
@@ -5866,7 +6032,7 @@ impl<'a> Lower<'a> {
         Ok(self.rt(ty.clone(), "rt_set_new", vec![RtArg::Val(v.op), RtArg::Desc(ty)]))
     }
 
-    fn set_read(&mut self, v: Val, k: Ty, m: &str, args: &[Arg], span: Span) -> R<Val> {
+    fn set_read(&mut self, o: &Expr, v: Val, k: Ty, m: &str, args: &[Arg], span: Span) -> R<Val> {
         if matches!(m, "add" | "remove" | "clear") {
             return self.err(Diag::new("E0201", span, format!("'{m}' changes the Set, but this is a temporary value")).help("name it with 'let mut' first"));
         }
@@ -5874,7 +6040,7 @@ impl<'a> Lower<'a> {
             if m == "push" || m == "insert" { return self.err(Diag::new("E0200", span, format!("Set has no '{m}'")).help("to put an item in: set.add(x)")); }
             return self.no_method(&v.ty.clone(), m, span, &["len", "is_empty", "contains", "to_list", "add", "remove", "clear", "clone", "map", "filter", "count", "sum", "min", "max", "any", "all"]);
         }
-        if m != "to_list" { return self.map_read(v, k, Ty::Void, m, args, span); }
+        if m != "to_list" { return self.map_read(o, v, k, Ty::Void, m, args, span); }
         self.no_names(args, m, 0, span)?;
         let desc = RtArg::Desc(v.ty.clone());
         Ok(self.rt(Ty::List(Box::new(k)), "rt_map_column", vec![RtArg::Val(v.op), RtArg::Val(Operand::Int(0)), desc]))
@@ -5939,7 +6105,7 @@ impl<'a> Lower<'a> {
         if ty == Ty::Bad { return Err(Reported); }
         let Ty::Struct(id) = ty else { return self.err(Diag::new("E0202", span, "the type that receives the arguments is unknown").help("define a struct for them and write its name: let args: Args = cli.parse()")) };
         if let Some(p) = self.json_problem(&ty, &mut vec![]) { let p = self.show(&p); return self.err(Diag::new("E0202", span, format!("{p} cannot be given on the command line"))); }
-        let mut spec = self.doc(self.structs[id].decl.span) + "\x1f";
+        let mut spec = self.type_doc(self.structs[id].decl.span) + "\x1f";
         self.cli_spec(id, &mut spec, 0);
         let list = if own { RtArg::Val(Operand::Int(0)) } else { RtArg::Val(self.expr_as(&args[0].value, &Ty::List(Box::new(Ty::Str)))?.op) };
         self.span = span;
@@ -5973,6 +6139,10 @@ impl<'a> Lower<'a> {
             _ => list(out, &d.fields, &self.types.structs[id].fields),
         }
         *out += ".\x1f";
+    }
+    /// The span of a type is its name, the lines are above the word before it.
+    fn type_doc(&self, at: Span) -> String {
+        self.doc(Span { start: self.src.text[..at.start as usize].rfind('\n').map_or(0, |i| i + 1) as u32, end: at.end })
     }
     /// The `///` lines right above a definition that starts its line
     fn doc(&self, at: Span) -> String {
@@ -6135,9 +6305,7 @@ impl<'a> Lower<'a> {
             let needed: Vec<String> = ps.iter().zip(ts).filter(|(p, (_, t))| p.default.is_none() && !matches!(t.seen(), Ty::Opt(_))).map(|(p, _)| quoted(&p.name)).collect();
             format!("\"type\":\"object\",\"properties\":{{{}}},\"required\":[{}],\"additionalProperties\":false", fields.join(","), needed.join(","))
         };
-        // The span of a type is its name, the lines are above the word before it.
-        let line = |at: Span| Span { start: self.src.text[..at.start as usize].rfind('\n').map_or(0, |i| i + 1) as u32, end: at.end };
-        let about = |at: Span| match self.doc(line(at)) { a if a.is_empty() => a, a => format!(",\"description\":{}", quoted(&a)) };
+        let about = |at: Span| match self.type_doc(at) { a if a.is_empty() => a, a => format!(",\"description\":{}", quoted(&a)) };
         let s = match (&d.cases, &t.cases) {
             (Some(cs), Some(ts)) => format!("\"anyOf\":[{}]", cs.iter().zip(ts).map(|(c, t)| {
                 let name = quoted(&c.name);

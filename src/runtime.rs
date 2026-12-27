@@ -1003,6 +1003,13 @@ pub extern "C" fn rt_map_at(m: *const Map, k: *const u64, d: *const Desc, line: 
         }
     }
 }
+/// The address of the value, or 0
+pub extern "C" fn rt_map_look(m: *const Map, k: *const u64, d: *const Desc) -> *mut u64 {
+    unsafe {
+        let (kd, _, p) = map_parts(d);
+        (*m).find(k, kd, p).map_or(std::ptr::null_mut(), |e| at(&(*m).list, e as i64, p).add((*kd).slots))
+    }
+}
 pub extern "C" fn rt_map_get(m: *const Map, k: *const u64, d: *const Desc, out: *mut u64) {
     unsafe {
         let (kd, vd, p) = map_parts(d);
@@ -1454,7 +1461,7 @@ table! { own:
     rt_box_none rt_box_new rt_box_open rt_box_clone rt_box_drop rt_dyn_new rt_dyn_clone rt_dyn_drop
     rt_list_new rt_list_drop rt_list_clone rt_push rt_pop rt_get rt_part rt_range_count rt_range_last rt_insert rt_remove rt_swap rt_clear rt_reverse
     rt_sort rt_order rt_arrange rt_contains rt_join rt_eq
-    rt_map_new rt_map_drop rt_map_clone rt_map_set rt_map_at rt_map_get rt_map_has rt_map_remove rt_map_clear rt_map_column rt_map_span rt_map_hole rt_set_new rt_set_add rt_set_remove
+    rt_map_new rt_map_drop rt_map_clone rt_map_set rt_map_at rt_map_look rt_map_get rt_map_has rt_map_remove rt_map_clear rt_map_column rt_map_span rt_map_hole rt_set_new rt_set_add rt_set_remove
     rt_json_parse rt_json_text
     rt_fmod rt_sqrt rt_round rt_float_to_int rt_to_byte rt_random_int
 }

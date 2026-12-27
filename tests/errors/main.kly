@@ -1,0 +1,1 @@
+fn main() { print("hi") }  // E0218

@@ -82,7 +82,7 @@ fn classes(b: &Body) -> Vec<usize> {
 
 fn steady(b: &Body, l: &Loop, class: &[usize]) -> Vec<(Local, usize)> {
     // Runtime functions that never change the size or place of any list
-    const QUIET: &[&str] = &["rt_map_has", "rt_map_at", "rt_map_get", "rt_map_span", "rt_map_hole", "rt_fmod", "rt_sqrt", "rt_round", "rt_print", "rt_get", "rt_contains", "rt_swap", "rt_sort", "rt_reverse", "rt_assert", "rt_list_new", "rt_float_to_int", "rt_random_int", "rt_random_float", "rt_stop"];
+    const QUIET: &[&str] = &["rt_map_has", "rt_map_at", "rt_map_look", "rt_map_get", "rt_map_span", "rt_map_hole", "rt_fmod", "rt_sqrt", "rt_round", "rt_print", "rt_get", "rt_contains", "rt_swap", "rt_sort", "rt_reverse", "rt_assert", "rt_list_new", "rt_float_to_int", "rt_random_int", "rt_random_float", "rt_stop"];
     let (mut set, mut resized, mut used) = (vec![false; b.locals.len()], vec![], vec![]);
     for (s, _) in b.blocks.iter().enumerate().filter(|(i, _)| l.inside[*i]).flat_map(|(_, b)| &b.sts) {
         let rv = match s {

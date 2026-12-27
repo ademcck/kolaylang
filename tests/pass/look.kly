@@ -1,0 +1,84 @@
+struct Tag { name: str, marks: List<int> }
+struct User {
+    name: str
+    age: int
+    tags: List<Tag>
+    fn hello(self) -> str => "hello {self.name}"
+}
+enum Shape { circle(r: float, tags: List<str>), dot }
+
+fn load() -> List<User> => [
+    User(name: "ann", age: 30, tags: [Tag(name: "x", marks: [1, 2])]),
+    User(name: "bob", age: 41, tags: []),
+    User(name: "cem", age: 25, tags: [Tag(name: "y", marks: [3]), Tag(name: "z", marks: [])]),
+]
+fn age_of(users: List<User>, name: str) -> int? => users.find(u => u.name == name)?.age
+fn first_mark(users: List<User>, name: str) -> int! {
+    if let t = (users.find(u => u.name == name) or fail "no {name}").tags.first() { return t.marks.first() or fail "no marks" }
+    fail "no tags"
+}
+fn pick<T>(items: List<T>, i: int) -> str {
+    if let x = items.get(i) { return "has {x}" }
+    return "none"
+}
+let users = load()
+if let u = users.find(u => u.age > 40) { print(u.hello()) }
+if let u = users.find(u => u.age > 90) { print(u.name) } else { print("nobody") }
+if let u = users.first() { print("{u.name} {u.tags.len()}") }
+if let u = users.last() && u.tags.len() == 2 { print(u) }
+for i in -1..5 { if let u = users.get(i) { print("{i} {u.name}") } }
+print(age_of(users, "cem"))
+print(age_of(users, "zed"))
+match users.filter(u => u.age < 35).find(u => u.name != "ann") {
+    some(u) => { for t in u.tags { print(t.name) } }
+    none => print("none")
+}
+if let u = load().find(u => u.name == "bob") { print("temp {u}") }
+let copy = users.find(u => u.name == "ann").clone()
+print(copy)
+let name = users.first().clone() or User(name: "?", age: 0, tags: [])
+print(name.name)
+let m: Map<str, List<int>> = ["a": [1, 2], "b": []]
+if let l = m.get("a") { print(l.len()) }
+if let l = m.get("q") { print(l) } else { print("no q") }
+match m.get("b") { some(l) => print(l), none => print("no") }
+print(m.get("a").clone())
+let shapes = [Shape.dot, Shape.circle(2.0, ["big"])]
+match shapes.last() {
+    some(Shape.circle(r, tags)) => print("{r} {tags}")
+    some(Shape.dot) => print("dot")
+    none => print("empty")
+}
+let mut stack = load()
+while let u = stack.last() {
+    print(u.name)
+    if u.name == "ann" { break }
+    let k = u.age
+    if k > 0 { print(k) }
+    break
+}
+print(pick(["p", "q"], 1))
+print(pick([[1], [2, 3]], 1))
+print(pick([[1], [2, 3]], 7))
+let db: Map<str, List<User>> = ["x": load()]
+for t in ["x", "y"] {
+    let n = (db.get(t) or { print("no {t}")
+        continue }).len()
+    print("{t} {n}")
+}
+let ids = ["bob", "cem"].map(n => (users.find(u => u.name == n) or stop("gone")).age)
+print(ids)
+match stack.find(u => u.age == 1) { some(u) => print(u.name), none => stack.push(User(name: "new", age: 1, tags: [])) }
+print(stack.len())
+for n in ["ann", "bob", "zed"] { match first_mark(users, n) { ok(x) => print(x), err(e) => print(e) } }
+print(users.last())
+print("{db.get("x").clone()?.len()} {db.get("y")}")
+print(users.find(u => u.name == "bob") != none)
+print(users.get(7) == none)
+// The function takes over the list, so what is read from it is copied first.
+fn swallow(name: str, take l: List<User>, n: int) {
+    let gone = l
+    print("{name} {n} {gone.len()}")
+}
+let all = load()
+swallow(all[0].name, all, all[0].tags.len())

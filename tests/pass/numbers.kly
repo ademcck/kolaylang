@@ -59,3 +59,6 @@ while true {
 print(n)
 print((0..5).map(x => x * x).sum())
 print((1..=100).filter(x => x % 3 == 0).count())
+let small: byte = 7
+print(int(small).bit_xor(1))
+print(int([small][0]).pow(2))

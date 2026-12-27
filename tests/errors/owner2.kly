@@ -26,7 +26,7 @@ print(1)
 let l = ["a"]
 let mm = ["x": l]
 print(l.len())
-print(mm.get("x"))  // E0302
+let mg = mm.get("x")  // E0302
 eat(mm["x"])  // E0302
 let mut d = ["x": 1]
 for a, b in d { d["y"] = 2 }  // E0303

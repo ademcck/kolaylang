@@ -1,7 +1,7 @@
 # Kolay for web pages: the compiler and the runtime as one WebAssembly file. See src/main.rs.
 [package]
 name = "kolay-browser"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 

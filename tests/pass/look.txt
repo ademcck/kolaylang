@@ -1,0 +1,36 @@
+hello bob
+nobody
+ann 1
+User(name: "cem", age: 25, tags: [Tag(name: "y", marks: [3]), Tag(name: "z", marks: [])])
+0 ann
+1 bob
+2 cem
+25
+none
+y
+z
+temp User(name: "bob", age: 41, tags: [])
+User(name: "ann", age: 30, tags: [Tag(name: "x", marks: [1, 2])])
+ann
+2
+no q
+[]
+[1, 2]
+2.0 ["big"]
+cem
+25
+has q
+has [2, 3]
+none
+x 3
+no y
+[41, 25]
+4
+1
+no tags
+no zed
+User(name: "cem", age: 25, tags: [Tag(name: "y", marks: [3]), Tag(name: "z", marks: [])])
+3 none
+true
+true
+ann 1 3

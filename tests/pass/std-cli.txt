@@ -7,7 +7,9 @@ error: --mode must be one of: fast, best-quality, got "slow"
 error: "b.png" is one argument too many
 error: INPUT is missing
 error: --width needs a value
-error: Usage: std-cli INPUT [options]
+error: Resizes pictures.
+
+Usage: std-cli INPUT [options]
 
 Arguments:
   INPUT  The picture to read
@@ -23,6 +25,8 @@ Options:
 Command.add(args: Add(text: "milk", tag: ["home", "shop"]))
 Command.list
 there is no command ad, did you mean add?
+Keeps notes.
+
 Usage: std-cli COMMAND [options]
 
 Commands:

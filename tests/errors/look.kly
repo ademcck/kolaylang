@@ -1,0 +1,35 @@
+struct User { name: str, tags: List<str> }
+enum E { a(items: List<Item>), b }
+struct Item { opt: List<int>? }
+fn eat(take l: List<User>) {}
+fn grow(mut l: List<User>) {}
+fn show(u: User, take l: List<User>) {}
+fn count(u: User, n: int) {}
+fn drop(take l: List<Item>) {}
+let mut users = [User(name: "a", tags: [])]
+let a = users.find(u => u.name == "a")  // E0302
+let b = users.first()  // E0302
+let c = users.first() or User(name: "b", tags: [])  // E0302
+let d = users.first() or stop("x")  // E0302
+if let u = users.find(u => u.name == "a") {
+    users.push(User(name: "c", tags: []))  // E0303
+    users = []  // E0303
+    eat(users)  // E0303
+    grow(mut users)  // E0303
+    let t = u  // E0302
+    print(u.name)
+}
+for t in (users.first() or stop("x")).tags { users.clear() }  // E0303
+match users.get(0) { x => print("{x}") }  // E0302
+let tags = users.map(u => u.tags).find(t => t.len() == 1)  // E0302
+show(users.first() or stop("a"), users)  // E0303
+show(users[0], users)  // E0303
+show(users[0], if true { users } else { [] })  // E0303
+count(users[0], if true { users = []  // E0303
+    1 } else { 0 })
+match E.a([Item(opt: [1])]) {
+    E.a(items) => {
+        if let x = items[0].opt { drop(items) }  // E0303
+    }
+    _ => {}
+}

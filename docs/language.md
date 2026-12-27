@@ -211,8 +211,9 @@ The rules the compiler checks:
 
 1. While a value is being changed, it cannot be read or changed from anywhere else. For example, a list cannot be changed inside the `for` that goes over it. If a call both reads and changes the same variable, a copyable value is read first. For a value that cannot be copied, the compiler stops.
 2. The names that come from `for`, `match` and `if let` borrow the value until the block ends. To change it, write `for mut item in items`. If the value looked at is your own variable, a name from `match` or `if let` can be given to another owner, and then the variable itself can no longer be used. If the value can be copied it is read first, so the body can change the variable: `match state { State.start => { state = State.run } _ => {} }`
-3. A borrowed value cannot be stored in a struct or returned from a function. This is why there are no lifetime marks.
-4. A value is cleaned up when the block of its owner ends.
+3. `first`, `last`, `find` and `get` give a copy if the item can be copied. Otherwise the item stays where it is and can only be looked at: with `if let`, `while let` or `match`, by going on after it (`users.find(u => u.id == 7)?.name`), after an `or` that leaves (`(users.first() or return).name`), in a text, or compared with `none`. While you look at it, its list or map cannot change. To keep the item, copy it: `users.first().clone()`.
+4. A borrowed value cannot be stored in a struct or returned from a function. This is why there are no lifetime marks.
+5. A value is cleaned up when the block of its owner ends.
 
 **Short functions:** A short function given to a parameter whose type is written directly as `f: fn(...)` lives only during the call. It borrows the variables outside and can change them. Such a parameter cannot be stored, for that write `take f: fn(...)`. A short function that is stored or runs on another thread copies or moves what it uses, and cannot change the variables outside.
 
@@ -336,7 +337,7 @@ print(ages.get("Cleo") or 0)      // a value to use if it is missing
 
 - Keys, and the values of a `Set`, are `int`, `str`, `bool`, `byte`, and tuples, `T?`, structs and enums made of these. A `float` cannot be a key, because it is not always equal to itself. Entries keep the order in which they were added. The order does not matter when two maps are compared.
 - `remove` gives the removed value as `V?`. It keeps the order, and its speed does not depend on the size of the map.
-- `get` works only for values that are copied. For values such as lists, check with `contains` and use `m[key]`.
+- A value that is not copied, such as a list, stays in the map and `get` lets you look at it: `if let scores = m.get(key) { ... }`. See Memory for the rule.
 - With a single name, the entry comes as a tuple `(key, value)`.
 - Short functions get the key and the value separately: `ages.filter((name, age) => age > 40).count()`
 

@@ -1,5 +1,18 @@
 # Changes
 
+## 0.12.0
+
+**Language**
+
+- An item found in a list or a map can be looked at without copying it, also when it has lists inside: `if let u = users.find(u => u.id == 7) { ... }`, `users.first()?.name`, `match m.get(key) { ... }`. Before, `first`, `last`, `find` and `get` did not compile for such items. `.clone()` after them gives a copy.
+- A file with only a `fn main()` that nothing calls is an error now, with the way to write it. Before, it ran and did nothing.
+- `--help` shows the `///` lines above the type that is given to `cli.parse`.
+
+**Corrections**
+
+- The compiler now stops programs that used a value after it was cleaned up in these cases: a list is moved while `if let` or `match` looks into one of its items, and a call that is given an item of a list together with the list itself (`f(users[0], users)` where the second is `take`, or where an `if` or `match` among the arguments changes or moves the list).
+- Methods work directly on `int(b)` when `b` is a `byte`: `int(b).bit_xor(1)`.
+
 ## 0.11.0
 
 **Libraries**

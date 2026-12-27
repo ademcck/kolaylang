@@ -211,12 +211,12 @@ join(mut a, "Ada")                                  // 'mut' in the call
 a.members.push("Bob")                               // methods need no mark
 let teams = [a.clone(), Team(name: "blue")]
 print("{size(a)} {longest(teams)?.name}")           // -> 2 red
-let i = teams.position(t => t.name == "blue")?
-print(teams[i].members.is_empty())                  // -> true
+if let t = teams.find(t => t.name == "blue") { print(t.members.len()) }   // -> 0
+print(teams.first()?.members.len())                 // -> 2
 ```
 
 - Structs made only of numbers, `bool` and `str` are copied, never moved.
-- `first`, `last`, `get`, `find`, `min_by` and `max_by` work only on items that can be copied. For others use `position` and an index, or a loop.
+- `first`, `last`, `get` and `find` copy a small item (the kind above). Any other item stays in its list or map, and you look at it there: `if let t = teams.find(...) { ... }`, `match`, `teams.first()?.name`, or `(teams.first() or return).name`. To keep it under a name, copy it: `let t = teams.find(...).clone()?`.
 - A list cannot be changed while a loop goes over it. Collect the changes first, or use `remove_if`.
 - `map` needs a function that gives a value. Use `for` if you only want to do something.
 
@@ -346,7 +346,7 @@ With `cli.parse`, fields without a default are given by place and the others by 
 
 | You may want to write | Write |
 |---|---|
-| `fn main() { ... }` | the statements directly, at the top level |
+| `fn main() { ... }` | the statements directly, at the top level. A `main` that is never called is an error |
 | `x++` | `x += 1` |
 | `a ? b : c` | `if a { b } else { c }` |
 | `a and b`, `not a` | `a && b`, `!a` |
