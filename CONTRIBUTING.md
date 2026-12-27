@@ -26,6 +26,8 @@ cargo build
 python tests/run.py target/debug/kolay
 ```
 
+`python tests/install.py target/debug/kolay` tries installing, updating and removing in a folder of its own. On Windows it runs only on GitHub.
+
 The tests run all programs in `tests`, and the examples in the README and in the guide. The start of `tests/run.py` explains each folder. After you changed a message or the libraries, `ACCEPT=1 python tests/run.py target/debug/kolay` writes the new answers down. Look at the diff before you commit it.
 
 - Every change of behavior comes with a test: a program in `tests/pass`, or in `tests/errors` if the compiler should refuse it.
@@ -38,4 +40,4 @@ What you contribute is under both licenses of the project, unless you say otherw
 
 ## Making a release
 
-Change the version in `Cargo.toml` and `editor/vscode/package.json`, write the changes at the top of `CHANGELOG.md`, and push a tag such as `v0.8.0`. The files to download are built, tested and added on their own.
+Change the version in `Cargo.toml` and `editor/vscode/package.json`, write the changes at the top of `CHANGELOG.md`, and push a tag such as `v0.8.0`. The files to download, also the installer, are built, tested and added on their own.

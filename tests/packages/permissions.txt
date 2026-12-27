@@ -272,12 +272,15 @@ Usage:
   kolay remove name                 removes the package
   kolay update [name]               moves packages to the newest compatible version
   kolay allow name permission       gives a package permission: files, net, process, env, c
-  kolay install                     downloads the packages in kolay.toml
+  kolay install                     downloads the packages in kolay.toml, and again those that are damaged
   kolay inspect owner/repo[@version]  shows what a package on GitHub is and asks for, as JSON
-  kolay setup                       makes 'kolay' work in every folder
+  kolay list                        shows the packages of the project and where they are
   kolay doc [name]                  shows what the libraries can do, for example: kolay doc http
   kolay lsp                         talks to editors, used by the VS Code extension
   kolay licenses                    shows the licenses of what kolay is made with
+  kolay setup [--remove]            makes 'kolay' work in every folder, or undoes that
+  kolay upgrade                     gets the newest version of Kolay itself
+  kolay uninstall                   removes Kolay from this computer
   kolay --version                   prints the version
 exit 2
 === write kolay.toml

@@ -181,6 +181,10 @@ enum Dep { Folder(String), Repo { repo: String, version: String } }
 #[derive(Clone, PartialEq)]
 struct Locked { repo: String, git: String, version: String, commit: String, hash: String }
 
+impl Locked {
+    fn folder(&self) -> R<PathBuf> { Ok(store()?.join(if self.git.is_empty() { &self.repo } else { &self.git }.to_lowercase()).join(&self.commit)) }
+}
+
 const MANIFEST: &str = "kolay.toml";
 const LOCK: &str = "kolay.lock";
 /// The largest compressed and unpacked size of a package, and the largest number of files
@@ -410,7 +414,9 @@ impl Refs {
 
 // ---------------------------------------------------------------- downloading
 
-fn store() -> R<PathBuf> {
+/// One folder for all projects, as an installed package never changes: `owner/repo/commit`, with the hash of the content
+/// beside it. A project itself only holds `kolay.toml` and `kolay.lock`.
+pub fn store() -> R<PathBuf> {
     let set = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     if let Some(p) = set("KOLAY_PACKAGES") { return Ok(p); }
     let base = if cfg!(windows) { set("LOCALAPPDATA") } else { set("XDG_CACHE_HOME").or_else(|| set("HOME").map(|h| h.join(".cache"))) };
@@ -477,7 +483,6 @@ impl Fetcher {
         let blocked = |why: &str| format!("{repo} {version} is harmful and was blocked, so it was not downloaded: {why}");
         let known = self.locks.iter().find(|l| l.repo.eq_ignore_ascii_case(repo) && l.version == version).cloned();
         let locked = known.is_some();
-        let folder = |l: &Locked| Ok::<_, String>(store()?.join(if l.git.is_empty() { repo } else { &l.git }.to_lowercase()).join(&l.commit));
         let mut l = match known {
             Some(l) => l,
             None if is_commit(version) && repo.contains('/') => Locked { repo: repo.into(), git: String::new(), version: version.into(), commit: version.into(), hash: String::new() },
@@ -490,7 +495,7 @@ impl Fetcher {
             }
         };
         let kept = |dir: &Path| std::fs::read_to_string(dir.with_extension("sum")).ok().filter(|_| dir.is_dir());
-        let mut dir = folder(&l)?;
+        let mut dir = l.folder()?;
         let hash = match kept(&dir) {
             Some(h) => h,
             None => {
@@ -500,7 +505,7 @@ impl Fetcher {
                 if locked && !l.git.is_empty() && let Ok(r) = self.refs(repo) && let Some(v) = r.exact(version) {
                     if let Some(why) = r.blocked.get(&v) { return Err(blocked(why)); }
                     l.git = r.repo.clone();
-                    dir = folder(&l)?;
+                    dir = l.folder()?;
                 }
                 eprintln!("downloading: {repo} {}", short(version));
                 let git = if l.git.is_empty() { repo } else { &l.git };
@@ -548,6 +553,34 @@ fn place(dir: &Path, sum: &Path, files: &[(String, Vec<u8>)], hash: &str) -> std
     let r = write();
     let _ = std::fs::remove_dir_all(&tmp);
     r
+}
+
+/// The hash of what is in the folder now
+fn content(dir: &Path) -> std::io::Result<String> {
+    fn walk(dir: &Path, at: &str, out: &mut Vec<(String, Vec<u8>)>) -> std::io::Result<()> {
+        for e in std::fs::read_dir(dir)? {
+            let e = e?;
+            let name = format!("{at}{}", e.file_name().to_string_lossy());
+            if e.file_type()?.is_dir() { walk(&e.path(), &format!("{name}/"), out)?; } else { out.push((name, std::fs::read(e.path())?)); }
+        }
+        Ok(())
+    }
+    let mut files = vec![];
+    walk(dir, "", &mut files)?;
+    files.sort();
+    Ok(sha256(&files))
+}
+
+/// Forgets the packages whose files were changed or deleted, so that they are downloaded again.
+fn mend(locks: &[Locked]) -> R<()> {
+    for l in locks {
+        let dir = l.folder()?;
+        let sum = dir.with_extension("sum");
+        if !dir.is_dir() || !sum.is_file() || content(&dir).is_ok_and(|h| h == l.hash) { continue; }
+        eprintln!("damaged: {} {}", l.repo, short(&l.version));
+        std::fs::remove_file(&sum).map_err(|e| format!("cannot delete {}: {e}", sum.display()))?;
+    }
+    Ok(())
 }
 
 /// The first seven letters of long commit numbers
@@ -809,6 +842,7 @@ pub fn remove(name: &str) -> R<()> {
 }
 
 pub fn install() -> R<()> {
+    mend(&read_lock(&needed()?)?)?;
     let g = resolve(&needed()?, true)?;
     warn_harmful(&needed()?)?;
     println!("{} package(s) ready", g.packs.len() - 1);
@@ -859,6 +893,22 @@ pub fn new(name: &str) -> R<()> {
     println!("{name} is ready. To run it:\n  cd {name}\n  kolay run");
     Ok(())
 }
+
+/// The packages of the project, also those that came with others, what they may do and where they are
+pub fn list() -> R<()> {
+    let dir = needed()?;
+    let g = solve(&dir, &manifest(&dir)?, true)?.0;
+    if g.packs.len() == 1 { println!("this project uses no packages"); }
+    for p in &g.packs[1..] {
+        let may = if p.repo.is_none() { "a folder on this computer, not limited".into() } else if p.allow.is_empty() { "no permissions".into() } else { p.allow.join(", ") };
+        let name = p.label.clone().or_else(|| p.root.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
+        println!("{name}: {may}\n  {}", p.root.display());
+    }
+    Ok(())
+}
+
+/// Is the version `a` newer than `b`?
+pub fn newer(a: &str, b: &str) -> bool { matches!((version(a), version(b)), (Some(a), Some(b)) if a > b) }
 
 /// The file to run when no file name is given
 pub fn main_file() -> R<String> {

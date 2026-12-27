@@ -66,6 +66,25 @@ source = "bob/box"
 version = "v0.3.1"
 commit = "7e6514ffa83d1f06a052b6ae99a98ec55f60b2dc"
 hash = "sha256:b4bbafe24a1e09527c4ffd6796aeeda53a2540fc1c85ad6d84d732781ed1f426"
+=== kolay list
+---
+alice/kolay-color@v1.1.0: no permissions
+  TMP/cache/alice/kolay-color/62ed645ec0a5d8a276d5540bcb0b7d79d1127754
+bob/box@v0.3.1: no permissions
+  TMP/cache/bob/box/7e6514ffa83d1f06a052b6ae99a98ec55f60b2dc
+=== write ../../cache/alice/kolay-color/62ed645ec0a5d8a276d5540bcb0b7d79d1127754/lib.kly
+damaged
+=== kolay install
+---
+damaged: alice/kolay-color v1.1.0
+downloading: alice/kolay-color v1.1.0
+2 package(s) ready
+=== kolay install
+---
+2 package(s) ready
+=== kolay run
+---
+<red>a</v1.1.0> <red>[b]</v1.1.0> red
 === server off
 === kolay check
 ---
