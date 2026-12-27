@@ -127,11 +127,30 @@ The [guide](docs/guide.md) teaches the whole language step by step.
 
 ## Install
 
-Download the file for your system from the [releases](../../releases), and unpack it where you want to keep it. It is a single program of about 18 MB and needs nothing else. The VS Code extension is there too.
+**Windows:** download [kolay-windows-x64-setup.exe](https://github.com/ademcck/kolaylang/releases/latest/download/kolay-windows-x64-setup.exe) and open it, or write this in PowerShell:
 
-Or build it yourself with [Rust](https://rustup.rs). `cargo build --release` writes `target/release/kolay` (`kolay.exe` on Windows).
+```powershell
+irm https://kolaylang.com/install.ps1 | iex
+```
 
-To use the `kolay` command in every folder, run `kolay setup` once from the folder where you keep it. On Windows it adds that folder to your own PATH, elsewhere it prints the line to add.
+**Linux and macOS:**
+
+```sh
+curl -fsSL https://kolaylang.com/install.sh | sh
+```
+
+Then `kolay` works in every folder of a new terminal. No administrator is needed, because it is installed only for you: in `%LOCALAPPDATA%\Programs\Kolay` on Windows and in `~/.kolay/bin` elsewhere.
+
+| | |
+|---|---|
+| `kolay upgrade` | gets the newest version |
+| `kolay uninstall` | removes it, on Windows the settings under "Installed apps" do the same |
+
+The installer is not signed yet, so Windows may warn about an unknown publisher when you open a downloaded file. The command in PowerShell does not bring up this warning.
+
+**Without installing:** Kolay is a single program of about 18 MB and needs nothing else. The [releases](../../releases) have it packed for every system, together with the VS Code extension. Unpack it where you want to keep it, and `kolay setup` puts that folder on the PATH.
+
+**From source** with [Rust](https://rustup.rs): `cargo build --release` writes `target/release/kolay` (`kolay.exe` on Windows).
 
 ## Use
 
@@ -150,6 +169,8 @@ kolay doc html                       explains a library, without a name it lists
 **Editors:** the [VS Code extension](editor/vscode) has colors, errors while typing, completion, go to definition, formatting and a run button. Other editors can use the same information through `kolay lsp`.
 
 **Packages:** `kolay add kanat` adds a package by its name, every version of it was approved. `kolay add owner/repo` takes any GitHub repository with a `lib.kly` file at its root and warns that nobody has checked it. A package can only compute, everything else has to be allowed: `kolay add someone/weather --allow net`. Permissions limit what a package can reach, they do not prove that it is correct. See [the details](docs/language.md#package-permissions).
+
+All projects share one folder for downloaded packages, and every version is kept there once: `%LOCALAPPDATA%\kolay\packages` on Windows, `~/.cache/kolay/packages` elsewhere. A project only holds `kolay.toml` and `kolay.lock`. `kolay list` shows what it uses and where that is.
 
 ## Limits of this version
 
@@ -177,7 +198,8 @@ How to take part is in [CONTRIBUTING.md](CONTRIBUTING.md), what changed in [CHAN
 | `src/libs`, `native.rs` | the Rust code under it, and the bridge between the two |
 | `src/docs.rs` | `kolay doc`, which reads the `///` lines in `src/std` |
 | `src/packs.rs` | packages and permissions |
-| `src/fmt.rs`, `lsp.rs`, `ide.rs`, `diag.rs`, `setup.rs` | formatter, editors, error messages, `kolay setup` |
+| `src/fmt.rs`, `lsp.rs`, `ide.rs`, `diag.rs`, `setup.rs` | formatter, editors, error messages, installing and updating |
+| `install` | the installer for Windows and the scripts behind the one-line commands |
 | `editor/vscode` | the VS Code extension |
 
 `python bench/run.py` measures the speed, and `--charts` draws the pictures above again.

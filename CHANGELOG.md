@@ -1,5 +1,25 @@
 # Changes
 
+## 0.10.0
+
+**Installing**
+
+- An installer for Windows, `kolay-windows-x64-setup.exe`. It needs no administrator, puts `kolay` on the PATH and can be removed in the settings of Windows.
+- One command installs Kolay in a terminal: `irm https://kolaylang.com/install.ps1 | iex` on Windows, `curl -fsSL https://kolaylang.com/install.sh | sh` on Linux and macOS.
+- `kolay upgrade` gets the newest version of Kolay, `kolay uninstall` removes it.
+- `kolay setup` now changes the PATH on Linux and macOS too, and puts its folder before other places with a `kolay`. `kolay setup --remove` undoes it.
+
+**Packages**
+
+- `kolay list` shows the packages of a project, what they may do and where they are.
+- `kolay install` downloads packages again whose files were changed or deleted.
+- Large packages have more time to arrive on a slow connection.
+
+**VS Code**
+
+- The extension uses the installed `kolay`, and the one inside it only if there is none. So the editor and the terminal agree.
+- `kolay-vscode-any.vsix` is for systems that have no ready file. It has no `kolay` inside, and tells where to get it if it is not installed.
+
 ## 0.9.0
 
 **Language**

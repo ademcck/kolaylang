@@ -45,6 +45,7 @@ jobs:
           mkdir -p out "$name"
           cp target/$EXE LICENSE-MIT LICENSE-APACHE THIRD-PARTY.txt "$name"
           if [ "$RUNNER_OS" = Windows ]; then 7z a "out/$name.zip" "$name" > /dev/null; else tar czf "out/$name.tar.gz" "$name"; fi
+          if [ "$RUNNER_OS" = Windows ]; then MSYS_NO_PATHCONV=1 "C:/Program Files (x86)/Inno Setup 6/ISCC.exe" /Qp "/DVersion=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)" "/DFiles=$(cygpath -aw "$name")" "/O$(cygpath -aw out)" install/kolay.iss; fi
           cd editor/vscode
           npm ci
           case ${{ matrix.name }} in windows-x64) t=win32-x64 ;; macos-arm64) t=darwin-arm64 ;; *) t=${{ matrix.name }} ;; esac
@@ -52,6 +53,8 @@ jobs:
           mv ../kolay-$t.vsix "../../out/kolay-vscode-${{ matrix.name }}.vsix"
           # Without the program inside, for systems that have no ready file
           if [ $t = linux-x64 ]; then sh package.sh; mv ../kolay-any.vsix ../../out/kolay-vscode-any.vsix; fi
+      # Installs, updates and removes it, from a fake release page
+      - run: $(command -v python3 || echo python) tests/install.py target/$EXE out/kolay-windows-x64-setup.exe
       - uses: actions/upload-artifact@v7
         with: { name: "${{ matrix.name }}", path: out }
 
@@ -75,6 +78,7 @@ jobs:
         run: |
           # The part of CHANGELOG.md about this version
           awk -v v="## ${GITHUB_REF_NAME#v}" 'index($0, "## ") == 1 { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
+          cp install/install.sh install/install.ps1 out
           (cd out && sha256sum * > checksums.txt)
           # The release is already there if the tag was made on the website.
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Kolay ${GITHUB_REF_NAME#v}" --notes-file notes.md

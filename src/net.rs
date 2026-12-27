@@ -52,9 +52,19 @@ fn agent() -> &'static ureq::Agent { static AGENT: OnceLock<ureq::Agent> = OnceL
 
 /// Downloads a file, returns the status code and the bytes.
 pub fn download(url: &str, limit: u64) -> Result<(u16, Vec<u8>), String> {
-    let mut r = agent().get(url).call().map_err(|e| net_text(&e))?;
+    // The usual limit is too short for a large file on a slow line.
+    let call = agent().get(url).config().timeout_connect(Some(CONNECT)).timeout_recv_response(Some(WAIT)).timeout_global(Some(Duration::from_secs(900))).build();
+    let mut r = call.call().map_err(|e| net_text(&e))?;
     let body = r.body_mut().with_config().limit(limit).read_to_vec().map_err(|e| net_text(&e))?;
     Ok((r.status().as_u16(), body))
+}
+
+/// Where an address leads in the end
+pub fn last_address(url: &str) -> Result<String, String> {
+    use ureq::ResponseExt;
+    let r = agent().get(url).call().map_err(|e| net_text(&e))?;
+    if r.status().as_u16() != 200 { return Err(format!("the site answered with status {}", r.status().as_u16())); }
+    Ok(r.get_uri().to_string())
 }
 
 /// Makes the names lower case and joins those with the same name with commas.

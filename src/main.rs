@@ -44,12 +44,15 @@ Usage:
   kolay remove name                 removes the package
   kolay update [name]               moves packages to the newest compatible version
   kolay allow name permission       gives a package permission: files, net, process, env, c
-  kolay install                     downloads the packages in kolay.toml
+  kolay install                     downloads the packages in kolay.toml, and again those that are damaged
   kolay inspect owner/repo[@version]  shows what a package on GitHub is and asks for, as JSON
-  kolay setup                       makes 'kolay' work in every folder
+  kolay list                        shows the packages of the project and where they are
   kolay doc [name]                  shows what the libraries can do, for example: kolay doc http
   kolay lsp                         talks to editors, used by the VS Code extension
   kolay licenses                    shows the licenses of what kolay is made with
+  kolay setup [--remove]            makes 'kolay' work in every folder, or undoes that
+  kolay upgrade                     gets the newest version of Kolay itself
+  kolay uninstall                   removes Kolay from this computer
   kolay --version                   prints the version");
 
 fn main() {
@@ -89,7 +92,11 @@ fn start() {
         ["remove", name] => done(packs::remove(name)),
         ["update", rest @ ..] if let Some((a, None, allow)) = options(rest) && a.len() < 2 => done(packs::update(a.first().copied(), allow.unwrap_or(""))),
         ["allow", what, list] => done(packs::allow(what, list)),
-        ["setup"] => done(std::env::current_exe().map_err(|e| format!("cannot find kolay: {e}")).and_then(|p| setup::run(p.parent().unwrap())).map(|t| println!("{t}"))),
+        ["setup"] => done(setup::path(false)),
+        ["setup", "--remove"] => done(setup::path(true)),
+        ["upgrade"] => done(setup::upgrade()),
+        ["uninstall"] => done(setup::uninstall()),
+        ["list"] => done(packs::list()),
         ["inspect", what] => done(packs::inspect(what)),
         ["install"] => done(packs::install()),
         ["run", path, rest @ ..] => {

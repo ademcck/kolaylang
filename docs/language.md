@@ -498,6 +498,8 @@ kolay run                 # runs main.kly when no file is named
 - `kolay update` moves to the newest compatible version and only announces a new major version. `kolay remove name` removes a package.
 - `kolay.lock` holds the exact commits and content hashes. If the downloaded content does not match, the package is not used. `kolay run` downloads missing packages itself, after that no internet is needed.
 - Adding a package only downloads files, none of its code runs meanwhile.
+- All projects of a person share one folder for downloads, and every version is there once: `%LOCALAPPDATA%\kolay\packages` on Windows, `~/.cache/kolay/packages` elsewhere, or the folder in `KOLAY_PACKAGES`. It stays when Kolay is updated or removed, and can be deleted at any time: what is needed is downloaded again.
+- `kolay list` shows the packages of a project, what they may do and where they are. `kolay install` checks the files of all packages and downloads damaged ones again.
 
 ### Package permissions
 
