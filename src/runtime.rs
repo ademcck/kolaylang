@@ -45,9 +45,10 @@ pub struct Defaults { pub has: Vec<bool>, pub code: *const u8 }
 
 pub struct Case { pub name: String, pub offset: usize, pub fields: Vec<(String, *const Desc)> }
 
+/// Three slots. In a browser addresses have 4 bytes, and the other half of the slot has to be zero.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Str { owner: *mut Owner, ptr: *const u8, len: usize }
+pub struct Str { owner: *mut Owner, #[cfg(target_pointer_width = "32")] _a: u32, ptr: *const u8, #[cfg(target_pointer_width = "32")] _b: u32, len: usize, #[cfg(target_pointer_width = "32")] _c: u32 }
 
 /// The counter. The bytes of a short text come right after it and `size` is their count. A long
 /// text is not copied, `size` is zero and this is the start of a `Long` struct.
@@ -97,6 +98,11 @@ thread_local! {
 }
 /// The lowest stack address the generated code may reach. The remaining 1 MB is enough for runtime functions.
 pub fn limit() -> usize { LIMIT.get() }
+/// Runs generated code from here. In a browser the limit is where the free part of its stack starts, and the code
+/// that runs moves it further.
+pub fn call_back(f: impl FnOnce(u64)) { let at = LIMIT.get(); f(at as u64); LIMIT.set(at); }
+#[cfg(target_family = "wasm")]
+pub fn limit_cell() -> *mut usize { LIMIT.with(|l| l.as_ptr()) }
 /// Called at the start of a thread whose stack is `size`.
 /// Always inlined, so that `here` is in a frame above everything the thread will run.
 #[inline(always)]
@@ -107,16 +113,19 @@ pub fn mark_stack(size: usize) {
 }
 
 impl Str {
+    fn of(owner: *mut Owner, ptr: *const u8, len: usize) -> Str {
+        Str { owner, #[cfg(target_pointer_width = "32")] _a: 0, ptr, #[cfg(target_pointer_width = "32")] _b: 0, len, #[cfg(target_pointer_width = "32")] _c: 0 }
+    }
     pub fn new(s: String) -> Str {
         if s.len() <= LONG { return Str::copy(&s); }
         born();
         // The bytes of the text are in separate memory, they do not move when the owner does.
         let (ptr, len) = (s.as_ptr(), s.len());
-        Str { owner: Box::into_raw(Box::new(Long { head: Owner { rc: 1, size: 0 }, text: s })) as *mut Owner, ptr, len }
+        Str::of(Box::into_raw(Box::new(Long { head: Owner { rc: 1, size: 0 }, text: s })) as *mut Owner, ptr, len)
     }
     /// The counter and the bytes are in a single piece of memory.
     pub fn copy(s: &str) -> Str {
-        if s.is_empty() { return Str { owner: std::ptr::null_mut(), ptr: std::ptr::dangling(), len: 0 }; }
+        if s.is_empty() { return Str::of(std::ptr::null_mut(), std::ptr::dangling(), 0); }
         born();
         let layout = owner_layout(s.len());
         unsafe {
@@ -125,7 +134,7 @@ impl Str {
             owner.write(Owner { rc: 1, size: s.len() });
             let ptr = owner.add(1) as *mut u8;
             std::ptr::copy_nonoverlapping(s.as_ptr(), ptr, s.len());
-            Str { owner, ptr, len: s.len() }
+            Str::of(owner, ptr, s.len())
         }
     }
     pub fn get<'a>(&self) -> &'a str {
@@ -137,12 +146,12 @@ impl Str {
         self
     }
     /// `part` must be a part of this text.
-    fn slice(&self, part: &str) -> Str { Str { owner: self.owner, ptr: part.as_ptr(), len: part.len() } }
+    fn slice(&self, part: &str) -> Str { Str::of(self.owner, part.as_ptr(), part.len()) }
 }
 
 /// Texts cross the C boundary as three separate numbers. Passing structs follows different
 /// rules on each operating system.
-pub fn arg(owner: usize, ptr: usize, len: usize) -> Str { Str { owner: owner as *mut Owner, ptr: ptr as *const u8, len } }
+pub fn arg(owner: usize, ptr: usize, len: usize) -> Str { Str::of(owner as *mut Owner, ptr as *const u8, len) }
 
 fn owner_layout(size: usize) -> std::alloc::Layout {
     std::alloc::Layout::from_size_align(std::mem::size_of::<Owner>() + size, std::mem::align_of::<Owner>()).unwrap()
@@ -445,7 +454,7 @@ pub extern "C" fn rt_fmt_add(b: *mut String, s0: usize, s1: usize, s2: usize, ou
             let text = &mut (*(s.owner as *mut Long)).text;
             if text.as_ptr() == s.ptr && text.len() == s.len {
                 text.push_str(add);
-                *out = Str { owner: s.owner, ptr: text.as_ptr(), len: text.len() };
+                *out = Str::of(s.owner, text.as_ptr(), text.len());
                 return;
             }
         }
@@ -1195,8 +1204,8 @@ unsafe fn build(j: &crate::json::Json, d: *const Desc, out: *mut u64, path: &mut
             let n = (*d).slots;
             let mut def = vec![0u64; n + 4];
             if !defaults.code.is_null() {
-                let f: extern "C" fn(usize, *mut u64) = std::mem::transmute(defaults.code);
-                f(limit(), def.as_mut_ptr());
+                let f: extern "C" fn(u64, u64) = std::mem::transmute(defaults.code);
+                call_back(|limit| f(limit, def.as_mut_ptr() as u64));
             }
             let mut r = Ok(());
             let mut o = 0;

@@ -1,6 +1,8 @@
 //! `console`: the keyboard and the screen.
 use crate::native::native;
 use crate::runtime::{flush, print_part};
+#[cfg(target_family = "wasm")]
+use crate::terminal::{rpassword, terminal_size};
 use std::io::{BufRead, IsTerminal, Read, Write};
 
 fn ask(question: &str) -> Option<String> {

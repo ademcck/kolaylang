@@ -1,0 +1,6 @@
+[build]
+target = "wasm32-wasip1"
+
+# The generated program is put into the table of functions of this one. 256 MB of memory is the most a program gets.
+[target.wasm32-wasip1]
+rustflags = ["-C", "link-args=--export-table --growable-table --max-memory=268435456 -z stack-size=8388608"]

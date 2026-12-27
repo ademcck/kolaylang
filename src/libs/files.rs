@@ -160,7 +160,7 @@ native! { table:
         let base = std::env::temp_dir();
         for _ in 0..100 {
             let p = base.join(format!("kolay-{:016x}", crate::runtime::random()));
-            #[cfg_attr(windows, allow(unused_mut))] let mut b = std::fs::DirBuilder::new();
+            #[cfg_attr(not(unix), allow(unused_mut))] let mut b = std::fs::DirBuilder::new();
             // Other users of the computer cannot look inside.
             #[cfg(unix)]
             std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);

@@ -2,8 +2,9 @@
 //!
 //! `kolay run` loads it straight into memory, `kolay build` appends it to the runner.
 //! Both take the same path, so they behave the same.
+use crate::descs::{self, DescInfo};
 use crate::ffi;
-use crate::runtime::{self, Case, Defaults, Desc, Kind};
+use crate::runtime::{self, Desc};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -16,10 +17,6 @@ pub enum Fix { Abs8, Rel4, Arm26 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Target { Func(u32), Rt(u32), Desc(u32), Text(u32), C(u32) }
-
-/// Describes the same thing as `runtime::Kind`, but holds indexes instead of addresses.
-#[derive(Debug)]
-pub struct DescInfo { pub slots: u32, pub heap: bool, pub kind: u8, pub name: String, pub parts: Vec<(String, u32)>, pub cases: Vec<(String, u32, Vec<(String, u32)>)>, pub has: Vec<bool>, pub defaults: Option<u32> }
 
 /// A call in the code
 #[derive(Debug)]
@@ -59,20 +56,6 @@ pub struct Image {
 /// The generated start code. Every function receives the lowest address the stack may reach.
 pub type Entry = extern "C" fn(usize);
 
-pub const LIST: u8 = 5;
-pub const OPT: u8 = 6;
-pub const RES: u8 = 7;
-pub const MAP: u8 = 8;
-pub const TUPLE: u8 = 9;
-pub const FN: u8 = 10;
-pub const STRUCT: u8 = 11;
-pub const ENUM: u8 = 12;
-pub const HANDLE: u8 = 13;
-pub const PTR: u8 = 14;
-pub const BYTE: u8 = 15;
-pub const BOX: u8 = 16;
-pub const DYN: u8 = 17;
-
 impl Image {
     /// Places the program in memory. It stays there until the program ends.
     /// `dir`: the folder where C libraries are searched first
@@ -87,33 +70,9 @@ impl Image {
         let base = std::mem::ManuallyDrop::new(mem).as_mut_ptr::<u8>();
         let func = |i: u32| base as u64 + self.funcs[i as usize] as u64;
         // The descriptions refer to each other, so space is reserved for all of them first.
-        let descs: Vec<*mut Desc> = self.descs.iter().map(|_| Box::into_raw(Box::new(Desc { slots: 0, heap: false, kind: Kind::Void }))).collect();
+        let descs: Vec<*mut Desc> = self.descs.iter().map(|_| descs::reserve()).collect();
         let desc = |i: u32| descs[i as usize] as *const Desc;
-        for (d, to) in self.descs.into_iter().zip(&descs) {
-            let named = |ps: Vec<(String, u32)>| -> Vec<(String, *const Desc)> { ps.into_iter().map(|(n, t)| (n, desc(t))).collect() };
-            let part = |i: usize| desc(d.parts[i].1);
-            let kind = match d.kind {
-                0 => Kind::Int,
-                1 => Kind::Float,
-                2 => Kind::Bool,
-                3 => Kind::Str,
-                LIST => Kind::List(part(0)),
-                OPT => Kind::Opt(part(0)),
-                RES => Kind::Res(part(0), part(1)),
-                MAP => Kind::Map(part(0), part(1), part(2)),
-                TUPLE => Kind::Tuple(d.parts.iter().map(|p| desc(p.1)).collect()),
-                FN => Kind::Fn,
-                STRUCT => Kind::Struct(d.name, named(d.parts), Defaults { has: d.has, code: d.defaults.map_or(std::ptr::null(), |f| func(f) as *const u8) }),
-                ENUM => Kind::Enum(d.name, d.cases.into_iter().map(|(name, offset, fs)| Case { name, offset: offset as usize, fields: named(fs) }).collect()),
-                HANDLE => Kind::Handle(d.name),
-                PTR => Kind::Ptr,
-                BYTE => Kind::Byte,
-                BOX => Kind::Box(part(0)),
-                DYN => Kind::Dyn(d.parts.iter().map(|p| desc(p.1)).collect()),
-                _ => Kind::Void,
-            };
-            unsafe { **to = Desc { slots: d.slots as usize, heap: d.heap, kind }; }
-        }
+        unsafe { descs::fill(self.descs, &descs, |f| func(f) as *const u8); }
         let mut code = self.code;
         for r in &self.relocs {
             let to = match r.to {

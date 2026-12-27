@@ -1,7 +1,8 @@
 //! Generates machine code from MIR with Cranelift.
 use crate::ast::Mode;
 use crate::diag::{Source, Span};
-use crate::image::{self, Call, DescInfo, Fix, Image, Reloc, Target};
+use crate::descs::Descs;
+use crate::image::{Call, Fix, Image, Reloc, Target};
 use crate::loops;
 use crate::mir::*;
 use cranelift_codegen::binemit::Reloc as Raw;
@@ -25,7 +26,7 @@ struct Gen<'a> {
     image: Image,
     rt: HashMap<&'static str, u32>,
     texts: HashMap<&'static str, u32>,
-    descs: HashMap<Ty, u32>,
+    descs: Descs<'a>,
     /// The numbers of the places calls are made from: (function, line)
     places: HashMap<(u32, i64), u32>,
 }
@@ -41,7 +42,7 @@ pub fn generate(src: &Source, low: &crate::lower::Lowered, entry: usize, portabl
     let builder = cranelift_native::builder_with_options(!portable).map_err(|e| e.to_string())?;
     let isa = builder.finish(settings::Flags::new(flags)).map_err(|e| e.to_string())?;
     let conv = isa.default_call_conv();
-    let mut g = Gen { isa, conv, types: &low.types, src, bodies: &low.bodies, threads: low.threads, image: Image::default(), rt: HashMap::new(), texts: HashMap::new(), descs: HashMap::new(), places: HashMap::new() };
+    let mut g = Gen { isa, conv, types: &low.types, src, bodies: &low.bodies, threads: low.threads, image: Image::default(), rt: HashMap::new(), texts: HashMap::new(), descs: Descs::new(&low.types), places: HashMap::new() };
     g.image.c = low.externs.clone();
     let mut ctx = Context::new();
     let mut fctx = FunctionBuilderContext::new();
@@ -88,6 +89,7 @@ pub fn generate(src: &Source, low: &crate::lower::Lowered, entry: usize, portabl
         }
         ctx.clear();
     }
+    g.image.descs = g.descs.list;
     g.image.names = low.bodies.iter().map(|b| b.name.clone()).collect();
     g.image.entry = entry as u32;
     g.image.files = src.files.iter().map(|f| f.path.clone()).collect();
@@ -161,51 +163,6 @@ impl Gen<'_> {
         let r = self.returns(b);
         match r.len() { 0 => {} 1 => sig.returns.push(AbiParam::new(ir_ty(&r[0]))), _ => sig.params.push(AbiParam::new(I64)) }
         sig
-    }
-
-    fn desc(&mut self, t: &Ty) -> u32 {
-        if let Some(d) = self.descs.get(t) { return *d; }
-        // For types that contain themselves through a list, space is reserved first and filled later.
-        let id = self.image.descs.len() as u32;
-        self.descs.insert(t.clone(), id);
-        let slots = self.types.size(t) as u32;
-        let mut d = DescInfo { slots, heap: !self.types.heap(t).is_empty(), kind: 4, name: String::new(), parts: vec![], cases: vec![], has: vec![], defaults: None };
-        self.image.descs.push(DescInfo { slots, heap: false, kind: 4, name: String::new(), parts: vec![], cases: vec![], has: vec![], defaults: None });
-        let mut part = |g: &mut Self, t: &Ty| { let i = g.desc(t); d.parts.push((String::new(), i)); };
-        d.kind = match t {
-            Ty::Int => 0,
-            Ty::Float => 1,
-            Ty::Bool => 2,
-            Ty::Str => 3,
-            Ty::Void | Ty::Bad => 4,
-            Ty::List(t) => { part(self, t); image::LIST }
-            Ty::Box(t) => { part(self, t); image::BOX }
-            Ty::Dyn(i) => { for t in self.types.dyns[*i].cases.clone() { part(self, &t); } image::DYN }
-            Ty::Map(k, v) => { part(self, k); part(self, v); part(self, &Ty::Tuple(vec![(**k).clone(), (**v).clone()])); image::MAP }
-            Ty::Tuple(ts) => { for t in ts { part(self, t); } image::TUPLE }
-            Ty::Fn(..) => image::FN,
-            Ty::Param(_) => unreachable!("generic code is never run"),
-            Ty::Opt(t) => { part(self, t); image::OPT }
-            Ty::Res(t, e) => { part(self, t); part(self, e); image::RES }
-            Ty::Handle(k, _) => { d.name = k.name().into(); image::HANDLE }
-            Ty::Ptr => image::PTR,
-            Ty::Byte => image::BYTE,
-            Ty::Struct(i) => {
-                let s = self.types.structs[*i].clone();
-                d.name = s.name;
-                d.defaults = s.defaults.map(|f| f as u32);
-                d.has = s.has_default;
-                match s.cases {
-                    None => { d.parts = s.fields.iter().map(|(n, t)| (n.clone(), self.desc(t))).collect(); image::STRUCT }
-                    Some(cs) => {
-                        d.cases = cs.iter().enumerate().map(|(k, c)| (c.name.clone(), self.types.case_offset(*i, k, 0) as u32, c.fields.iter().map(|(n, t)| (n.clone(), self.desc(t))).collect())).collect();
-                        image::ENUM
-                    }
-                }
-            }
-        };
-        self.image.descs[id as usize] = d;
-        id
     }
 
     fn function(&mut self, me: usize, fctx: &mut FunctionBuilderContext, check: bool) -> ir::Function {
@@ -413,7 +370,7 @@ impl Fun<'_, '_, '_> {
     }
     fn one(&mut self, o: &Operand) -> Value { self.operand(o)[0] }
     fn bool(&mut self, c: Value) -> Vec<Value> { vec![self.fb.ins().uextend(I64, c)] }
-    fn desc(&mut self, t: &Ty) -> Value { let i = self.g.desc(t); self.address(2, i) }
+    fn desc(&mut self, t: &Ty) -> Value { let i = self.g.descs.id(t); self.address(2, i) }
 
     /// Runs `f` for a slot that is not zero.
     fn if_nonzero(&mut self, v: Value, f: impl FnOnce(&mut Self)) {
