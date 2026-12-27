@@ -161,7 +161,7 @@ def packages(f):
             verb, *a = what.split(); out = ""
             if verb == "kolay":
                 p = subprocess.run([*kolay, *a], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, env=e, timeout=60)
-                out = re.sub(r"^kolay [\d.]+,", "kolay VERSION,", (p.stderr + p.stdout).decode(), flags=re.M).replace("\r\n", "\n").replace("\\", "/").replace(tmp.as_posix(), "TMP").replace(f"127.0.0.1:{port}", "SITE") + (f"exit {p.returncode}\n" if p.returncode else "")
+                out = re.sub(r"^kolay [\d.]+,", "kolay VERSION,", (p.stderr + p.stdout).decode(), flags=re.M).replace("\r\n", "\n").replace("\\\\", "/").replace("\\", "/").replace(tmp.as_posix(), "TMP").replace(f"127.0.0.1:{port}", "SITE") + (f"exit {p.returncode}\n" if p.returncode else "")
             elif verb == "folder": cwd = cwd / a[0]
             elif verb == "write": (cwd / a[0]).parent.mkdir(exist_ok=True); (cwd / a[0]).write_text(body, "utf-8")
             elif verb == "read": out = (cwd / a[0]).read_text("utf-8") if (cwd / a[0]).exists() else "missing\n"
