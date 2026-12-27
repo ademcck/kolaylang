@@ -133,7 +133,7 @@ exit 1
 === damage notes 0.11.0 blocked
 === kolay run
 ---
-error[E0214]: notes 0.11.0 was blocked, so it was not downloaded: It steals passwords
+error[E0214]: notes 0.11.0 is harmful and was blocked, so it was not downloaded: It steals passwords
  --> main.kly:1:8
   |
 1 | import notes
@@ -143,11 +143,11 @@ error[E0214]: notes 0.11.0 was blocked, so it was not downloaded: It steals pass
 exit 1
 === kolay add notes@0.11.0
 ---
-notes 0.11.0 was blocked, so it was not downloaded: It steals passwords
+notes 0.11.0 is harmful and was blocked, so it was not downloaded: It steals passwords
 exit 1
 === kolay update
 ---
-notes 0.11.0 was blocked, so it was not downloaded: It steals passwords
+notes 0.11.0 is harmful and was blocked, so it was not downloaded: It steals passwords
 exit 1
 === repair notes 0.11.0 blocked
 === kolay install
@@ -161,7 +161,29 @@ downloading: reader 1.0.0
 notes 0.11
 === kolay update
 ---
-notes: 0.11.0 was blocked: It steals passwords
+warning: notes 0.11.0 is harmful, stop using it: It steals passwords
+all packages are up to date
+=== kolay install
+---
+warning: notes 0.11.0 is harmful, stop using it: It steals passwords
+3 package(s) ready
+=== repair notes 0.11.0 blocked
+=== damage notes gone
+=== kolay update
+---
+all packages are up to date
+=== clear cache
+=== kolay run
+---
+downloading: wing f785e69
+downloading: notes 0.11.0
+downloading: reader 1.0.0
+notes 0.11
+=== kolay add notes@0.10.0
+---
+package 'notes' has no version named '0.10.0'
+exit 1
+=== repair notes gone
 === clear cache
 === damage site
 === kolay run

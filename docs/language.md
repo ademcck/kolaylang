@@ -493,7 +493,7 @@ kolay run                 # runs main.kly when no file is named
 - `kolay add alice/color@v1.2.0` adds an exact version, `kolay add ../color` a folder on your computer. For a repository without tags, its latest commit is used.
 - `kolay.toml` holds the lowest wanted versions. If several want the same package with different versions, the newest of those is used, and a newer version that nobody asked for does not come on its own. Versions with different major numbers (`v1` and `v2`) can live side by side.
 - A short name is looked up among the packages of Kolay itself first, then in the list of kolaylang.com. If it is not there, or not approved yet, it is not found. The site gives the repository, the approved commit and the hash of its content, the code itself comes from GitHub. So a tag that is moved later changes nothing for others.
-- An approved version can be blocked later, if it turns out to be harmful. It is not downloaded any more, and `kolay update` says why.
+- An approved version can be blocked later, if it turns out to be harmful. It is not downloaded any more, and `kolay add`, `update` and `install` warn the projects that already have it.
 - `kolay.lock` remembers where a package came from, and the project stays with it.
 - `kolay update` moves to the newest compatible version and only announces a new major version. `kolay remove name` removes a package.
 - `kolay.lock` holds the exact commits and content hashes. If the downloaded content does not match, the package is not used. `kolay run` downloads missing packages itself, after that no internet is needed.

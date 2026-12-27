@@ -103,7 +103,7 @@ def editor(f):
 def shop(site, name, broken, commit):
     """What the package site says about a name. It has no code: the hash is made from the repo it points to."""
     f = site / f"{name}.json"
-    if not f.is_file(): return 404, None
+    if not f.is_file() or f"{name}/gone" in broken: return 404, None
     d = json.loads(f.read_text("utf-8")); versions = []
     long = lambda b: len(b).to_bytes(8, "little") + b
     for v in d["approved"]:

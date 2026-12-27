@@ -483,7 +483,9 @@ impl Fetcher {
 
     fn refs(&mut self, repo: &str) -> R<&Refs> {
         if !self.seen.contains_key(repo) {
-            let r = if self.is_listed(repo)? { listed(repo)?.ok_or_else(|| format!("there is no approved package named '{repo}'. To use a repo from GitHub that is not in the list, write owner/repo"))? } else { refs(repo)? };
+            let used = self.locks.iter().any(|l| l.repo == repo);
+            // A package that left the list goes on for those who use it.
+            let r = if self.is_listed(repo)? { listed(repo)?.or_else(|| used.then(Refs::default)).ok_or_else(|| format!("there is no approved package named '{repo}'. To use a repo from GitHub that is not in the list, write owner/repo"))? } else { refs(repo)? };
             self.seen.insert(repo.into(), r);
         }
         Ok(&self.seen[repo])
@@ -492,7 +494,7 @@ impl Fetcher {
     /// Downloads the package if needed and returns its folder.
     fn get(&mut self, repo: &str, version: &str) -> R<(Locked, PathBuf)> {
         let missing = || format!("package {repo} is not downloaded, run 'kolay install'");
-        let blocked = |why: &str| format!("{repo} {version} was blocked, so it was not downloaded: {why}");
+        let blocked = |why: &str| format!("{repo} {version} is harmful and was blocked, so it was not downloaded: {why}");
         let known = self.locks.iter().find(|l| l.repo.eq_ignore_ascii_case(repo) && l.version == version).cloned();
         let locked = known.is_some();
         let folder = |l: &Locked| Ok::<_, String>(store()?.join(if l.git.is_empty() { full(repo) } else { l.git.clone() }.to_lowercase()).join(&l.commit));
@@ -515,8 +517,8 @@ impl Fetcher {
                 if !self.online { return Err(missing()); }
                 // A version may have been blocked since, or its repo may have another name now. If the site cannot be
                 // asked, the lock file is enough: the content is known by its hash.
-                if locked && !l.git.is_empty() && let Ok(r) = self.refs(repo) {
-                    if let Some(why) = r.exact(version).and_then(|v| r.blocked.get(&v)) { return Err(blocked(why)); }
+                if locked && !l.git.is_empty() && let Ok(r) = self.refs(repo) && let Some(v) = r.exact(version) {
+                    if let Some(why) = r.blocked.get(&v) { return Err(blocked(why)); }
                     l.git = r.repo.clone();
                     dir = folder(&l)?;
                 }
@@ -665,6 +667,7 @@ fn commit(dir: &Path, doc: &mut DocumentMut, yes: &[String]) -> R<Graph> {
     }
     save(&dir.join(MANIFEST), &doc.to_string())?;
     write_lock(dir, &locks)?;
+    warn_harmful(dir)?;
     Ok(g)
 }
 
@@ -774,6 +777,18 @@ pub fn add(what: &str, name: Option<&str>, allow: &str) -> R<()> {
     Ok(())
 }
 
+/// Says which of the used packages turned out to be harmful. Without an answer from the site nothing is said: this
+/// is asked while packages are added, updated or installed, and a program that only runs needs no internet.
+fn warn_harmful(dir: &Path) -> R<()> {
+    let mut f = Fetcher::new(read_lock(dir)?, true);
+    for l in f.locks.clone().iter().filter(|l| !l.git.is_empty()) {
+        if let Ok(r) = f.refs(&l.repo) && let Some(why) = r.exact(&l.version).and_then(|v| r.blocked.get(&v)) {
+            eprintln!("warning: {} {} is harmful, stop using it: {why}", l.repo, l.version);
+        }
+    }
+    Ok(())
+}
+
 /// A repo that is not in the list may be used, but not without knowing it.
 fn unchecked(repo: &str) -> R<()> {
     use std::io::IsTerminal;
@@ -815,6 +830,7 @@ pub fn remove(name: &str) -> R<()> {
 
 pub fn install() -> R<()> {
     let g = resolve(&needed()?, true)?;
+    warn_harmful(&needed()?)?;
     println!("{} package(s) ready", g.packs.len() - 1);
     Ok(())
 }
@@ -831,7 +847,6 @@ pub fn update(only: Option<&str>, allow: &str) -> R<()> {
         let Dep::Repo { repo, version: old } = d else { continue };
         if only.is_some_and(|n| n != name) { continue; }
         let r = f.refs(&repo)?;
-        if let Some(why) = r.exact(&old).and_then(|v| r.blocked.get(&v)) { said.push(format!("{name}: {old} was blocked: {why}")); }
         let top = r.newest(None);
         // A new major version may break old code, so it is only announced.
         let new = if version(&old).is_some() { r.newest(Some(&line(&old))) } else { top.clone().or(r.head.clone()) };
