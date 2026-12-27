@@ -1,0 +1,25 @@
+struct Part { text: str }
+fn show(q: sql.Query) => print(q.texts.len())
+fn made(name: str) -> str => "name = {name}"
+fn same(text: str) -> str => text
+const SUM = "a {1 + 1}"
+let name = "x"
+let before = "name = {name}"
+show(before) // E0217
+show(made(name)) // E0217
+show(same("name = {name}")) // E0217
+show(Part(text: before).text) // E0217
+show("name = {name}".trim()) // E0217
+show("name = '{name}'") // E0217
+show("it''s '{name}'") // E0217
+show(SUM) // E0217
+show([before][0]) // E0217
+show(input() or "") // E0217
+let list: List<sql.Query> = ["a {name}", before] // E0217
+let pair: (sql.Query, int) = (before, 1) // E0217
+let kept: sql.Query = before // E0217
+let query = sql.Query(texts: [], values: [])
+let text: str = query // E0202
+print(json.schema(name)) // E0202
+print(json.schema(5)) // E0202
+print(json.schema(Unknown)) // E0200

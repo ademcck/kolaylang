@@ -1,5 +1,14 @@
 # Changes
 
+## 0.11.0
+
+**Libraries**
+
+- `sql.Query`, for packages that talk to a database. A function that takes one gets the text of a query and its values apart, as `sqlite` always did, so a value can never change the meaning of a query. A text made elsewhere does not compile there.
+- `json.schema(User)` describes the form of a type as a json schema, with its `///` lines. In a function with `<T>`, `json.schema(T)` works too.
+- `encrypt` on a connection of `net` starts the encryption later, for protocols that begin with a few plain words (STARTTLS).
+- `sql` is now the name of a library, so a file of your own named `sql.kly` has to be renamed.
+
 ## 0.10.0
 
 **Installing**

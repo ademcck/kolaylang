@@ -1,0 +1,12 @@
+// The language's own 'sql' library: queries for packages that talk to a database. It needs no import.
+// For a database in a file there is 'sqlite', which needs none of this.
+
+/// A query whose values are kept apart from its text, so that they cannot change its meaning. A text written where a Query is expected
+/// becomes one, with everything in {} as a value: let q: sql.Query = "select * from users where age >= {limit}"
+/// A text that was made elsewhere is refused. For the rare cases where that is needed, write sql.Query(texts: [text], values: []).
+pub struct Query {
+    /// The text around the values, always one more than there are values
+    texts: List<str>
+    /// The values as json. Bytes are written as "x48656c6c6f".
+    values: List<str>
+}

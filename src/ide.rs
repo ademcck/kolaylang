@@ -191,6 +191,7 @@ const BUILTINS: &[(&str, &str, &str)] = &[
     ("json", "stringify(value: T) -> str", "Converts the value to json on one line."),
     ("json", "pretty(value: T) -> str", "Converts the value to readable json."),
     ("json", "value(value: T) -> json.Value", "Turns anything into a json.Value, to mix types: let body = [\"id\": json.value(1), \"name\": json.value(\"Ada\")]"),
+    ("json", "schema(type: T) -> json.Value", "Describes the form of a type as a json schema, with its /// lines: json.schema(User). In a function with <T> it can also be json.schema(T)."),
     ("csv", "parse(text: str, separator: str = \",\") -> List<T>!", "Structs and maps are filled by the names in the first row: let users: List<User> = csv.parse(text)? For List<List<str>> and tuples every row counts."),
     ("csv", "stringify(rows: List<T>, separator: str = \",\") -> str", "Writes rows as csv. For structs and maps the names come first."),
     ("toml", "parse(text: str) -> T!", "Reads a settings file: let settings: Settings = toml.parse(fs.read(\"app.toml\")?)?"),

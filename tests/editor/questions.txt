@@ -76,7 +76,7 @@ fn main2(size: int) {
     }
 }
 ---
-i size total area main2 Channel Ptr Shared assert base64 browser byte bytes cli console crypto csv date env float fs gzip hash html http input int json jwt log mail math net path print process random re sqlite stats stop time toml url uuid ws xml yaml zip
+i size total area main2 Channel Ptr Shared assert base64 browser byte bytes cli console crypto csv date env float fs gzip hash html http input int json jwt log mail math net path print process random re sql sqlite stats stop time toml url uuid ws xml yaml zip
 === complete
 math.§
 ---

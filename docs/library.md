@@ -961,6 +961,8 @@ json.stringify(value: T) -> str
 json.pretty(value: T) -> str
 // Turns anything into a json.Value, to mix types: let body = ["id": json.value(1), "name": json.value("Ada")]
 json.value(value: T) -> json.Value
+// Describes the form of a type as a json schema, with its /// lines: json.schema(User). In a function with <T> it can also be json.schema(T).
+json.schema(type: T) -> json.Value
 // Any json value. It is read and written like the other types: let v: json.Value = json.parse(text)?
 enum json.Value
     // The value at a path of names and positions: v.get("users.0.name"). It is null if something on the way is missing.
@@ -1127,6 +1129,8 @@ struct net.Connection
     .read_all(self) -> List<byte>!
     // How long reading may wait. 0 is without end.
     .timeout(self, seconds: float)
+    // Encrypts the connection from here on and checks that the other side is 'host'. For protocols that agree on this after a few plain words, such as STARTTLS. If it fails the connection is closed. For 'trust' see 'connect'.
+    .encrypt(self, host: str, trust: str = "") -> void!
     // Ends the connection. It also ends when nobody holds it any more.
     .close(self)
     // The address and port of the other side, such as "127.0.0.1:50312". No two open connections have the same.
@@ -1272,6 +1276,19 @@ re.split(pattern: str, text: str) -> List<str>
 re.escape(text: str) -> str
 // Is this a valid pattern? For patterns that come from outside. The other functions stop the program if it is not.
 re.check(pattern: str) -> void!
+```
+
+## `sql`
+
+Queries for packages that talk to a database. For a database in a file there is 'sqlite', which needs none of this.
+
+```
+// A query whose values are kept apart from its text, so that they cannot change its meaning. A text written where a Query is expected becomes one, with everything in {} as a value: let q: sql.Query = "select * from users where age >= {limit}" A text that was made elsewhere is refused. For the rare cases where that is needed, write sql.Query(texts: [text], values: []).
+struct sql.Query
+    // The text around the values, always one more than there are values
+    texts: List<str>
+    // The values as json. Bytes are written as "x48656c6c6f".
+    values: List<str>
 ```
 
 ## `sqlite`

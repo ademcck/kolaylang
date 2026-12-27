@@ -6,3 +6,10 @@ void
 2000000
 error: cannot listen on 127.0.0.1:0: 'certificate' must hold the certificate and its private key, as the text of a PEM file
 error: localhost:1: 'trust' holds no certificate, it must be the text of a PEM file
+got later
+error: localhost: the connection is already encrypted
+void
+error: example.com: invalid peer certificate: certificate not valid for name "example.com"; certificate is only valid for DnsName("localhost") or IpAddress(127.0.0.1)
+error: invalid peer certificate: certificate not valid for name "example.com"; certificate is only valid for DnsName("localhost") or IpAddress(127.0.0.1)
+S
+error: localhost: something was received before the encryption that was not read

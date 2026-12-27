@@ -352,6 +352,7 @@ print(json.pretty(user))
 
 - The target type is written and fields are matched by name. A missing field takes its default, and it is an error if there is none. Extra fields are skipped.
 - The error message tells the place: `json: tags[0]: expected str, found a number`
+- `json.schema(User)` describes the form of a type as a json schema, with the `///` lines of its fields.
 - An enum case is `"stop"` without values and `{"move": {"x": 1, "y": 2}}` with values. Infinite and undefined `float` values are written as `null`.
 
 ## 10. Running at the same time
@@ -439,6 +440,20 @@ let count: int = db.one("select count(*) from users")?
 - Do not put quotes around `{}`. For a part of a text write `like {"%{word}%"}`.
 - `query` gives a list, `one` the first row. The type decides how rows are read: a struct by the names of the columns, a tuple by their order, any other type from a single column. `one` with a `T?` gives `none` if there is no row.
 
+Packages for other databases work the same way. A function that has a parameter of the type `sql.Query` receives the text and the values apart:
+
+```
+fn show(q: sql.Query) {
+    print(q.texts)
+    print(q.values)
+}
+
+let name = "Ada"
+show("select * from users where name = {name}")   // ["select * from users where name = ", ""] and ["\"Ada\""]
+```
+
+The values are json texts, bytes are written as `x4869`. The rules are the same as for `sqlite`: only a text that is written at this place becomes a query, and `sql.Query(texts: [text], values: [])` is the way for the rare other cases.
+
 ### Command line programs
 
 ```
@@ -465,7 +480,7 @@ No library needs an `import`. `kolay doc` lists them and `kolay doc html` explai
 |---|---|
 | This computer | `fs`, `path`, `env`, `process`, `cli`, `console`, `log`, `time`, `date` |
 | Internet | `http`, `url`, `html`, `browser`, `ws`, `net`, `mail` |
-| Data | `json`, `csv`, `toml`, `yaml`, `xml`, `sqlite`, `zip`, `gzip`, `base64`, `bytes`, `re` |
+| Data | `json`, `csv`, `toml`, `yaml`, `xml`, `sqlite`, `sql`, `zip`, `gzip`, `base64`, `bytes`, `re` |
 | Security | `crypto`, `hash`, `jwt`, `uuid` |
 | Numbers | `math`, `random`, `stats` |
 

@@ -910,6 +910,7 @@ json.parse(text: str) -> T!
 json.stringify(value: T) -> str
 json.pretty(value: T) -> str
 json.value(value: T) -> json.Value
+json.schema(type: T) -> json.Value
 enum json.Value
     .get(self, path: str) -> Value
     .to_text(self) -> str?
@@ -1007,6 +1008,7 @@ struct net.Connection
     .read_exact(self, size: int) -> List<byte>!
     .read_all(self) -> List<byte>!
     .timeout(self, seconds: float)
+    .encrypt(self, host: str, trust: str = "") -> void!
     .close(self)
     .address(self) -> str
     .host(self) -> str
@@ -1090,6 +1092,14 @@ re.replace_with(pattern: str, text: str, f: fn(Match) -> str) -> str
 re.split(pattern: str, text: str) -> List<str>
 re.escape(text: str) -> str
 re.check(pattern: str) -> void!
+```
+
+### `sql`
+
+```
+struct sql.Query
+    texts: List<str>
+    values: List<str>
 ```
 
 ### `sqlite`
